@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Growth Quest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a6df4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Growth Quest">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:#ffffff;--ink:#17203a;--mute:#566080;--sky:#2a6df4;--card:#f3f6ff;--line:#dde4f7;--sun:#ffc93c;--coral:#ff5a5f;
+--mind:#2a6df4;--body:#ff7a2f;--heart:#ff5a5f;--home:#13a38a;--money:#e0a800;--leaf:#13a38a}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1a33;--ink:#eef2ff;--mute:#a8b3d6;--sky:#1b3f94;--card:#15264a;--line:#263a66}}
+html{-webkit-text-size-adjust:100%}body{-webkit-tap-highlight-color:transparent}
+header.band{padding-top:max(20px,calc(env(safe-area-inset-top) + 8px))}
+.band,nav .wrap{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+footer.band{padding-bottom:max(20px,env(safe-area-inset-bottom))}
+#auth{position:fixed;inset:0;z-index:20;background:var(--sky);color:#fff;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));overflow:auto}
+#auth[hidden]{display:none}
+#auth form{width:min(100%,400px);display:grid;gap:12px}
+#auth h1{font-size:44px}#auth p{margin:0}
+#auth input{background:#fff;color:#17203a;border-color:#fff}
+#auth .row button{flex:1 1 140px}
+#auth .err{background:#ffe3e4;color:#17203a;border-radius:12px;padding:8px 12px}
+#install{background:var(--sun);color:#17203a;padding:10px max(4vw,16px);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#install[hidden]{display:none}
+#pinGate{max-width:360px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+h2{font-size:clamp(24px,4vw,32px);margin-bottom:12px}
+h3{font-size:20px;margin-bottom:6px}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--sky);color:#fff}
+header .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{margin:4px 0 0;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:rgba(255,255,255,.14);border-radius:16px;padding:8px 14px;min-width:92px}
+.stat b{display:block;font:800 28px/1.1 "Baloo 2",sans-serif}
+.stat span{font-size:13px;opacity:.92}
+.stat.star b{color:var(--sun)}
+#hill{display:block;width:100%;height:auto;margin-top:14px;border-radius:18px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:8px max(4vw,16px)}
+nav button{flex:none}
+button{font:800 16px Nunito,sans-serif;min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button.on,button.go{background:var(--sky);border-color:var(--sky);color:#fff}
+button.sun{background:var(--sun);border-color:var(--sun);color:#17203a}
+button.sm{min-height:40px;padding:4px 12px;font-size:15px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:16px Nunito,sans-serif;min-height:44px;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--sky)}
+textarea{min-height:64px}
+label{font-weight:800}
+.view{display:none}.view.on{display:block}
+.coach{display:flex;gap:14px;align-items:flex-start;background:var(--sun);color:#17203a;border-radius:20px;padding:14px 18px;margin-bottom:14px}
+.coach svg{flex:none}
+.coach b{font-family:"Baloo 2",sans-serif;font-size:18px}
+.coach p{margin:2px 0 0}
+.top2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:16px}
+.panel{background:var(--card);border-radius:18px;padding:14px 16px}
+.moods{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.moods button{display:flex;align-items:center;gap:6px;padding:6px 12px}
+.moods i{width:14px;height:14px;border-radius:50%;background:var(--c);display:inline-block}
+.moods button.on{background:var(--c);border-color:var(--c);color:#17203a}
+.screens{border-radius:18px;padding:14px 16px;background:var(--line)}
+.screens.open{background:#8fd3c7;color:#17203a}
+.screens b{font:800 22px/1.1 "Baloo 2",sans-serif;display:block}
+.notes{background:#ffe3e4;color:#17203a;border-radius:18px;padding:12px 16px;margin-bottom:16px}
+.notes p{margin:4px 0}
+.daybar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.prog{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 16px}
+.prog i{display:block;height:100%;background:var(--coral);transition:width .3s}
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.task{display:grid;grid-template-columns:54px 44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:8px 12px;border-left:6px solid var(--c)}
+.task time{font-weight:800;color:var(--mute);font-size:15px}
+.task .tick{width:44px;height:44px;padding:0;border-radius:50%;font-size:22px;line-height:1;background:var(--bg)}
+.task.done .tick{background:var(--c);border-color:var(--c);color:#fff}
+.task.done .tx{text-decoration:line-through;opacity:.6}
+.pt{font-weight:800;white-space:nowrap;font-size:15px;text-align:end}
+.pt.star{color:var(--money)}.pt.grow{color:var(--leaf)}
+.tag{font-size:13px;color:var(--mute)}
+.must{font-size:13px;font-weight:800;color:var(--coral)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px}
+.box{background:var(--card);border-radius:20px;padding:18px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+.item{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;justify-content:space-between}
+.item b{font-size:17px}
+.cost{font:800 22px "Baloo 2",sans-serif;color:var(--coral)}
+.jars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-bottom:22px}
+.jar{border-radius:20px;padding:16px;color:#17203a}
+.jar b{font:800 36px/1 "Baloo 2",sans-serif;display:block}
+.jar p{margin:4px 0 10px;font-size:15px}
+.jar input{width:90px;flex:none;background:#fff;color:#17203a}
+.jar button{background:#fff;color:#17203a}
+.bars{display:grid;gap:10px}
+.bar3{display:grid;grid-template-columns:96px minmax(0,1fr) 48px;gap:10px;align-items:center}
+.bar3 .bar{height:22px;background:var(--line);border-radius:11px;overflow:hidden}
+.bar3 .bar i{display:block;height:100%;background:var(--c)}
+.bar3 b{text-align:end}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0 4px}
+.week div{text-align:center;font-size:13px}
+.week i{display:block;height:28px;border-radius:9px;background:var(--c,var(--line));margin-bottom:2px}
+.log{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.log .p{font-weight:800;white-space:nowrap}.log .p.neg{color:var(--coral)}
+.q{margin-bottom:12px}.q label{display:block;margin-bottom:4px}
+.ed{display:grid;grid-template-columns:96px minmax(0,1fr) 104px 104px 70px 120px 64px 44px;gap:6px;align-items:center;margin-bottom:8px}
+.ed.r{grid-template-columns:minmax(0,1fr) 90px 44px}
+.ed button{padding:0;width:44px}
+.ed .mk{display:flex;align-items:center;gap:4px;font-size:13px}
+.edh{font-size:13px;color:var(--mute);font-weight:800}
+@media(max-width:860px){.ed{grid-template-columns:1fr 1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}.ed .wide{grid-column:1/-1}.ed.r{grid-template-columns:minmax(0,1fr) 90px 44px;border:0}.edh{display:none}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.grad{background:#8fd3c7;color:#17203a;border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.warn{background:#ffe3e4;color:#17203a;border-radius:14px;padding:10px 14px}
+.ok{background:#d6f3ec;color:#17203a;border-radius:14px;padding:10px 14px}
+.lead{font-size:18px;max-width:70ch}
+.pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:16px 0 24px}
+.pillars div{border-radius:18px;padding:16px;background:var(--c);color:#17203a}
+.pillars b{font:800 22px/1.1 "Baloo 2",sans-serif;display:block;margin-bottom:4px}
+.pillars p{margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute)}
+td.src{font-size:13px;color:var(--mute)}
+.ev{display:inline-block;font-size:13px;font-weight:800;border-radius:8px;padding:2px 8px;background:var(--c);color:#17203a;white-space:nowrap}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.ideas div{background:var(--card);border-radius:18px;padding:16px}
+.ideas p{margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#17203a;color:#fff;padding:10px 18px;border-radius:14px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9;max-width:calc(100% - 32px);text-align:center}
+#toast.on{opacity:1}
+footer{background:var(--sky);color:#fff}
+.own{font:800 13px Nunito,sans-serif;min-height:32px;padding:2px 10px;border-radius:10px;margin-top:4px;background:var(--bg)}
+.own.on{background:var(--money);border-color:var(--money);color:#17203a}
+details.panel summary{font-weight:800;cursor:pointer;min-height:32px}
+details.panel ol{margin:8px 0;padding-inline-start:22px}
+.calm{margin-bottom:16px}
+.mq{font:800 clamp(40px,9vw,64px)/1 "Baloo 2",sans-serif;margin:10px 0 14px}
+.mrow{display:flex;gap:10px;flex-wrap:wrap}.mrow input{flex:1 1 140px;font-size:24px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{font-size:15px;min-height:40px;padding:4px 12px}
+.fb{border-radius:14px;padding:10px 14px;margin-top:12px}
+.fb.y{background:#d6f3ec;color:#17203a}.fb.n{background:#ffe3e4;color:#17203a}
+.card3{background:#17203a;color:#fff;border-radius:20px;padding:18px}
+.card3 ol{margin:8px 0 0;padding-inline-start:22px}.card3 li{margin-bottom:6px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin:12px 0 28px}
+.plan>div{background:var(--card);border-radius:18px;padding:16px;border-top:8px solid var(--c)}
+.plan p{margin:6px 0}.plan ul{margin:6px 0;padding-inline-start:20px}
+.steps{display:grid;gap:6px;margin-top:8px}
+.steps div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:15px}
+.steps b{color:var(--coral)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-size:13px;color:var(--mute);font-weight:800}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="auth" hidden>
+ <form id="authForm" autocomplete="on">
+  <h1>Growth Quest</h1>
+  <p>Sign in with the family account. Use the same login on the iPad and the iPhone so they stay in sync.</p>
+  <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" required>
+  <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" minlength="6" required>
+  <div class="err" id="aErr" hidden></div>
+  <div class="row"><button class="sun" id="aIn" type="submit">Sign in</button><button type="button" id="aUp">Create family account</button></div>
+  <button type="button" id="aReset" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Forgot password</button>
+ </form>
+</div>
+<div id="install" hidden><span>Install it: tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="sm" id="installX">Got it</button></div>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div><h1 id="hi">Growth Quest</h1><p id="lvlTxt">Every small step today builds the person you'll be tomorrow.</p></div>
+   <div class="stats">
+    <div class="stat star"><b id="sPts">0</b><span>stars to spend</span></div>
+    <div class="stat"><b id="sOwn">0%</b><span>on my own this week</span></div>
+    <div class="stat"><b id="sGood">0/5</b><span>good days this week</span></div>
+    <div class="stat"><b id="sLvl">Seed</b><span>level</span></div>
+   </div>
+  </div>
+  <svg id="hill" viewBox="0 0 1000 240" role="img" aria-label="Level mountain showing progress"></svg>
+ </div>
+</header>
+
+<nav><div class="wrap" role="tablist">
+ <button class="on" data-v="today">Today</button>
+ <button data-v="grow">My growth</button>
+ <button data-v="practice">Maths & chess</button>
+ <button data-v="shop">Jars & rewards</button>
+ <button data-v="why">Plan & research</button>
+ <button data-v="parent">Parent settings</button>
+</div></nav>
+
+<main class="band"><div class="wrap">
+
+<section id="today" class="view on">
+ <div class="coach" id="coach"></div>
+ <div class="notes" id="notes" hidden></div>
+ <div class="top2">
+  <div class="panel"><b>How are you feeling?</b>
+   <div class="moods" id="moods"></div>
+   <p class="note" id="moodNote" style="margin:6px 0 0">All feelings are OK. Naming them helps you handle them.</p></div>
+  <div class="screens" id="screens"></div>
+ </div>
+ <details class="panel calm" id="calm"><summary>I have a big feeling, or I disagree</summary>
+  <div class="grid2" style="margin-top:8px">
+   <div><b>Calm down steps</b><ol><li>Stop. Freeze like a statue.</li><li>Smell the flower, blow out the candle. 5 slow times.</li><li>Name it: "I feel angry / sad / disappointed."</li><li>Say it: "I feel ___ because ___. I need ___."</li><li>Ask for a hug or a talk.</li></ol></div>
+   <div><b>When I disagree</b><ol><li>Say it calmly, once: "I think ___ because ___."</li><li>Listen to Mom or Dad's reason.</li><li>Mom or Dad decides. I can ask to talk again later.</li></ol>
+   <p class="note">Mistakes are not bad news. "Not right yet" means my brain is about to learn something.</p></div>
+  </div>
+  <button class="go" id="usedCalm">I used my calm steps (+5 XP)</button>
+ </details>
+ <div class="daybar">
+  <h2 id="dayTitle" style="margin:0">Today</h2>
+  <div class="row"><button class="sm" id="prevD" aria-label="Previous day">‹</button><button class="sm" id="todayD">Today</button><button class="sm" id="nextD" aria-label="Next day">›</button></div>
+ </div>
+ <div class="row" style="justify-content:space-between"><span id="dayDone" class="tag"></span><span id="dayPts" class="tag"></span></div>
+ <div class="prog"><i id="dayBar" style="width:0"></i></div>
+ <p class="tag" id="ownLine" style="margin:-8px 0 12px"></p>
+ <ul class="tasks" id="tasks"></ul>
+ <p class="note">★ routines earn stars to spend. Growth activities earn XP to climb the mountain: they're worth doing for their own sake. After ticking a routine, tap "Did it on my own?" if nobody reminded you: that doubles its stars. Finish 80% of a day for a good day; 5 good days makes a great week (+30 ★). Missing one day is fine.</p>
+</section>
+
+<section id="grow" class="view">
+ <div class="grid2">
+  <div class="box">
+   <h2>My goal this week</h2>
+   <div class="q"><label for="gGoal">Goal</label><input id="gGoal" placeholder="Read one whole chapter book"></div>
+   <div class="q"><label for="gWhen">When…</label><input id="gWhen" placeholder="I finish dinner"></div>
+   <div class="q"><label for="gThen">…then I will</label><input id="gThen" placeholder="read 2 chapters on the sofa"></div>
+   <div class="row"><button class="go" id="saveGoal">Save goal</button><label class="row" style="gap:6px"><input type="checkbox" id="goalDone"> I did it</label></div>
+   <p class="note">An if-then plan ("When X, I will Y") roughly doubles follow-through compared with just wanting it.</p>
+  </div>
+  <div class="box">
+   <h2>My hard thing</h2>
+   <p class="note" style="margin-top:0">Something I chose that takes practice. I don't quit on a bad day; I can change it at the end of the season.</p>
+   <div class="q"><label for="hWhat">Hard thing</label><input id="hWhat" placeholder="Piano"></div>
+   <div class="q"><label for="hUntil">I'll stick with it until</label><input id="hUntil" type="date"></div>
+   <div class="q"><label for="hFocus">This week I'm working on…</label><input id="hFocus" placeholder="Left hand on the new song, slowly"></div>
+   <button class="go" id="saveHard">Save</button>
+  </div>
+  <div class="box">
+   <h2>This week, by area</h2>
+   <div class="bars" id="areas"></div>
+   <h3 style="margin-top:18px">Feelings this week</h3>
+   <div class="week" id="moodWeek"></div>
+   <p class="note">A balanced week has every bar moving. Several low or upset days in a row are worth a calm chat.</p>
+  </div>
+  <div class="box">
+   <h2>Sunday talk</h2>
+   <p class="note" id="weekLbl" style="margin-top:0"></p>
+   <div class="q"><label for="r1">What am I proud of this week?</label><textarea id="r1"></textarea></div>
+   <div class="q"><label for="r2">My best mistake: what did it teach me?</label><textarea id="r2"></textarea></div>
+   <div class="q"><label for="r3">What was hard, and how did I keep going?</label><textarea id="r3"></textarea></div>
+   <div class="q"><label for="r4">One thing I'll try next week</label><textarea id="r4"></textarea></div>
+   <button class="go" id="saveRef">Save our talk</button>
+   <p class="note">No stars here on purpose: this is family time, not a job.</p>
+  </div>
+  <div class="box">
+   <h2>History</h2>
+   <ul class="log" id="log"></ul>
+  </div>
+  <div class="box">
+   <h2>Levels</h2>
+   <div class="bars" id="levels"></div>
+   <p class="note">Levels count all XP: routines and growth activities. You only race against your past self.</p>
+  </div>
+ </div>
+</section>
+
+<section id="practice" class="view">
+ <div class="grid2">
+  <div class="box">
+   <h2>Maths sprint</h2>
+   <p class="note" style="margin-top:0">10 questions, no timer. Wrong answers come back at the end so your brain gets a second try.</p>
+   <div class="chips" id="skills"></div>
+   <div id="mathBox"></div>
+  </div>
+  <div>
+   <div class="card3">
+    <h2 style="color:#fff">Chess thinking card</h2>
+    <p style="margin:0">Before every move, ask:</p>
+    <ol><li><b>What did their move do?</b> What is it attacking or planning?</li>
+     <li><b>Checks, captures, threats.</b> First for them, then for me.</li>
+     <li><b>Blunder check.</b> After my move, is every piece safe? Count attackers and defenders.</li>
+     <li>Only then: touch the piece.</li></ol>
+    <p style="margin:10px 0 0;opacity:.85">Say the steps quietly in your head. Sit on your hands until you've done them.</p>
+   </div>
+   <div class="box" style="margin-top:16px">
+    <h2>After a game</h2>
+    <div class="row" style="align-items:flex-start">
+     <div class="q" style="flex:1 1 140px"><label for="cRes">I played</label><select id="cRes"><option>Slow game: won</option><option>Slow game: lost</option><option>Slow game: draw</option><option>Puzzles</option></select></div>
+     <div class="q" style="flex:1 1 140px"><label for="cCard">Thinking card</label><select id="cCard"><option value="all">Every move</option><option value="some">Some moves</option><option value="no">Forgot</option></select></div>
+    </div>
+    <div class="q"><label for="cLesson">The one moment I'll remember</label><input id="cLesson" placeholder="I moved my queen and forgot the knight was attacking it"></div>
+    <button class="go" id="saveChess">Save review (+10 XP)</button>
+    <p class="note">XP is for reviewing, not winning. Losing and learning is how chess players get strong.</p>
+    <p class="tag" id="chessStat"></p>
+    <ul class="log" id="chessLog" style="max-height:220px"></ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="shop" class="view">
+ <h2>Three jars: spend, save, give</h2>
+ <div class="jars">
+  <div class="jar" style="background:var(--sun)"><b id="jSpend">0</b><p>Spend jar: stars ready for rewards below.</p></div>
+  <div class="jar" style="background:#8fd3c7"><b id="jSave">0</b><p>Save jar: grows 10% each week the parent pays interest.</p>
+   <div class="row"><input id="saveAmt" type="number" min="1" value="20" aria-label="Stars to save"><button class="sm" id="toSave">Save</button><button class="sm" id="fromSave">Take out</button></div></div>
+  <div class="jar" style="background:#ffb3b5"><b id="jGive">0</b><p>Give jar: at 100, choose a real good deed or donation together.</p>
+   <div class="row"><input id="giveAmt" type="number" min="1" value="10" aria-label="Stars to give"><button class="sm" id="toGive">Give</button><button class="sm" id="useGive">Used 100</button></div></div>
+ </div>
+ <h2>Rewards</h2>
+ <div class="shop" id="rewards"></div>
+ <p class="note">Rewards are mostly time together and choices, not things. Screen time isn't sold here: it unlocks after must-dos.</p>
+</section>
+
+<section id="why" class="view">
+ <h2>The plan for this year</h2>
+ <p class="lead">He's 7, a quick learner who loves reading, puzzles and chess. Four goals, each with what the app does and what you say.</p>
+ <div class="plan">
+  <div style="--c:var(--home)"><h3>1. Routines without reminders</h3>
+   <p>At 7, the brain's planning system is still growing, so reminders are normal. Fade them in steps instead of stopping suddenly.</p>
+   <div class="steps"><div><b>Weeks 1–2</b><span>Remind with a question, not an order: "What's next on your list?"</span></div><div><b>Weeks 3–6</b><span>Only point at the app. Say nothing else.</span></div><div><b>Week 7+</b><span>No prompts. "On my own" doubles the stars; graduate habits at 80% on his own.</span></div></div></div>
+  <div style="--c:var(--heart)"><h3>2. Arguing and crying for praise</h3>
+   <p>He has learned that a yes always comes. Keep your love unconditional and your feedback honest.</p>
+   <ul><li>Feeling first: "You really hoped it was right."</li><li>Then process: "I like how you tried the second step."</li><li>Then truth with "yet": "This bit isn't right yet. Let's find it together."</li><li>If he cries, stay calm and kind, but don't change the answer. Praise him when he calms down.</li><li>Ask him to check his own work first: "Which part are you sure of?"</li></ul></div>
+  <div style="--c:var(--mind)"><h3>3. Chess: knowing vs doing</h3>
+   <p>Knowing a rule and using it under pressure are different skills. The gap closes with a thinking routine, slow games and reviews.</p>
+   <ul><li>Daily: 3 tactics puzzles (he loves puzzles).</li><li>Weekly: one slow game with you, using the thinking card.</li><li>After every game: find the one moment to remember.</li></ul></div>
+  <div style="--c:var(--money)"><h3>4. Maths: loves it, still building</h3>
+   <ul><li>10 minutes a day of the maths sprint: short and often beats long and rare.</li><li>Mix skills, don't drill one: mixed practice sticks better.</li><li>Use objects and drawings first (coins, Lego, number lines), then numbers.</li><li>Play maths games: dice, cards, Shut the Box, Sudoku, KenKen.</li><li>Never say "I'm bad at maths" in front of him.</li></ul></div>
+ </div>
+ <h2>Why it works: the research behind each feature</h2>
+ <p class="lead">Children do best with warmth plus clear structure, a real say in their own life, and the feeling that they're getting better at things. Stars help build boring routines; they shouldn't be the reason for reading, kindness or play.</p>
+ <div class="pillars">
+  <div style="--c:#a9c6ff"><b>Warm and firm</b><p>Clear routines and expectations, given with affection and explanation. No shaming, no star fines.</p></div>
+  <div style="--c:#8fd3c7"><b>His choice</b><p>He sets the weekly goal, picks the hard thing and the rewards, and says how he feels.</p></div>
+  <div style="--c:var(--sun)"><b>Getting better</b><p>Praise the process, celebrate mistakes, compare only with his past self.</p></div>
+  <div style="--c:#ffb3b5"><b>Body first</b><p>Enough sleep, an hour of active play and free time come before extra classes.</p></div>
+ </div>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>What the research shows</th><th>Source</th><th>What the app does</th><th>Evidence</th></tr></thead>
+  <tbody id="rtab"></tbody>
+ </table></div>
+ <p class="note">Evidence key: strong means many studies or meta-analyses agree; moderate means good studies with some limits; mixed means effects are small or disputed; reasoned means a sensible step from related research. Most parenting research is correlational: it shows what goes together, not always what causes what.</p>
+ <h2 style="margin-top:28px">What to do as a parent</h2>
+ <div class="ideas" id="ideas"></div>
+ <p class="note">General guidance from published research, not professional advice. If you're worried about mood, learning, attention or behaviour, talk with his teacher, a paediatrician or a child psychologist.</p>
+</section>
+
+<section id="parent" class="view">
+ <form class="box" id="pinGate" hidden><h2>Parents only</h2><div class="q"><label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></div><button class="go">Open settings</button> <span class="tag" id="pinErr"></span></form>
+ <div id="parentBody">
+ <div class="grid2">
+  <div class="box">
+   <h2>Your child</h2>
+   <div class="row" style="align-items:flex-start">
+    <div class="q" style="flex:2 1 160px"><label for="pName">Name</label><input id="pName" maxlength="30"></div>
+    <div class="q" style="flex:1 1 90px"><label for="pAge">Age</label><input id="pAge" type="number" min="3" max="18"></div>
+   </div>
+   <div class="row" style="align-items:flex-start">
+    <div class="q" style="flex:1 1 120px"><label for="pBed">Lights out</label><input id="pBed" type="time"></div>
+    <div class="q" style="flex:1 1 120px"><label for="pWake">Wake up</label><input id="pWake" type="time"></div>
+   </div>
+   <div id="sleepChk"></div>
+   <h3 style="margin-top:16px">Screen plan</h3>
+   <div class="row" style="align-items:flex-start">
+    <div class="q" style="flex:1 1 120px"><label for="pScrD">Screen day</label><select id="pScrD"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div>
+    <div class="q" style="flex:1 1 100px"><label for="pScrW">Screen day, min</label><input id="pScrW" type="number" min="0"></div>
+    <div class="q" style="flex:1 1 100px"><label for="pScrS">Other days, min</label><input id="pScrS" type="number" min="0"></div>
+   </div>
+   <p class="note">Your rule: one screen time a week, plus a short one if needed. Screens unlock when today's must-dos are ticked.</p>
+  </div>
+  <div class="box">
+   <h2>I noticed…</h2>
+   <p class="note" style="margin-top:0">Write exactly what he did and why it mattered. He sees it on Today. Keep stars at 0 for kindness and helping.</p>
+   <div class="q"><label for="nText">Note</label><textarea id="nText" placeholder="I noticed you kept trying the maths problem after getting it wrong twice. That's how brains get stronger."></textarea></div>
+   <div class="row"><label for="nPts" style="font-weight:700">Stars</label><input id="nPts" type="number" value="0" min="0" style="width:90px"><button class="sun" id="sendNote">Send note</button></div>
+   <h3 style="margin-top:18px">Weekly interest</h3>
+   <p class="note" id="intNote"></p>
+   <button class="go" id="payInt">Pay 10% on save jar</button>
+  </div>
+ </div>
+ <div class="box" style="margin-top:20px">
+  <h2>Habits ready to graduate</h2>
+  <div id="grads"></div>
+  <p class="note">A routine done on 90% of its days for 6 weeks, at least 80% of them on his own, is becoming automatic. Graduate it: it stops paying stars, still counts XP, and you can add a new routine. Habits take about 2 months on average.</p>
+ </div>
+ <div class="box" style="margin-top:20px">
+  <h2>Schedule</h2>
+  <p class="note">Type: ★ routine earns stars (chores, self-care, homework). Growth earns XP only (reading, practice, play, kindness). Must-do: needed before screens.</p>
+  <div class="ed edh"><span>Time</span><span>Task</span><span>Area</span><span>Type</span><span>Points</span><span>Days</span><span>Must-do</span><span></span></div>
+  <div id="edTasks"></div>
+  <div class="row"><button id="addT">Add task</button></div>
+ </div>
+ <div class="box" style="margin-top:20px">
+  <h2>Rewards</h2>
+  <div id="edRewards"></div>
+  <div class="row"><button id="addR">Add reward</button><button id="resetAll">Start over…</button><span id="resetAsk" hidden class="row"><b>Erase all stars and history?</b><button class="sm" id="resetYes" style="background:var(--coral);color:#fff;border-color:var(--coral)">Yes, erase</button><button class="sm" id="resetNo">Cancel</button></span></div>
+  <p class="note" id="saveState"></p>
+ </div>
+ <div class="grid2" style="margin-top:20px">
+  <div class="box">
+   <h2>Parent PIN</h2>
+   <p class="note" style="margin-top:0">Locks this settings tab on his iPad so he can't edit tasks or give himself bonuses.</p>
+   <div class="row"><input id="pinSet" type="password" inputmode="numeric" placeholder="4 digits" style="width:140px" autocomplete="new-password"><button id="pinSave">Set PIN</button><button id="pinLock">Lock now</button></div>
+  </div>
+  <div class="box">
+   <h2>Account and backup</h2>
+   <p class="note" style="margin-top:0" id="acct"></p>
+   <div class="row"><button id="bkCopy">Copy backup</button><button id="signOut">Sign out</button></div>
+   <details style="margin-top:10px"><summary class="tag">Restore from a backup</summary><textarea id="bkIn" placeholder="Paste a backup here"></textarea><button id="bkLoad" style="margin-top:6px">Restore</button></details>
+  </div>
+ </div>
+ </div>
+</section>
+
+</div></main>
+<footer class="band"><div class="wrap"><p style="margin:0">Change the schedule together with him in Parent settings.</p></div></footer>
+<div id="toast" role="status"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+import * as store from "./store.js";
+{
+const AREAS={mind:["Mind","var(--mind)"],body:["Body","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
+const MOODS=[["great","Great","#8fd3c7"],["good","Good","#a9c6ff"],["okay","Okay","#ffe08a"],["low","Low","#c9c3ff"],["upset","Upset","#ffb3b5"]];
+const LEVELS=[["Seed",0],["Sprout",200],["Explorer",500],["Builder",1000],["Trailblazer",1800],["Leader",3000],["Mentor",4500]];
+const VOICES=[
+ ["Coach","Champions train on ordinary days. Pick one thing today and do it a little better than last time."],
+ ["Teacher","After homework, close the book and say 3 things you learned. Remembering is what makes it stick."],
+ ["Grandpa","Do one kind thing today and don't tell anyone. Notice how it feels."],
+ ["Mom & Dad","We love you the same on good days and hard days. Tell us your best mistake at dinner."],
+ ["Future you","Thanks for the habits you're building. They made my life so much easier."],
+ ["Coach","Hard means your brain is building. Try one more time, a different way."],
+ ["Teacher","Not knowing something yet is where every expert started. Ask one question today."],
+ ["Grandpa","Strong people say sorry when they're wrong and thank you when someone helps."],
+ ["Mom & Dad","Your plan, your bag, your room. We trust you to own it, and we're here if you need help."],
+ ["Future you","Practise slowly and carefully. Ten good minutes beat an hour of rushing."],
+ ["Coach","Chess tip: before you touch a piece, ask what their last move is attacking."],
+ ["Teacher","Got a maths question wrong? Great. Now you know exactly what to practise."],
+ ["Coach","Don't compare yourself to anyone else. Beat yesterday's you."],
+ ["Teacher","Sleep is when your brain saves what you learned. Lights out on time is part of studying."]];
+const PRAISE=["You did it even though it was boring. That's discipline.","You kept your promise to yourself.","Done. That's how habits get built.","You stuck with it. Nice effort.","Step by step. That's how it's done."];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const T=(time,t,area,pts,kind,days="all",must=false)=>({id:uid(),time,t,area,pts,kind,days,must});
+const TASKS=()=>[
+ T("06:45","Wake up and make my bed","home",5,"star","all",true),
+ T("06:55","Brush teeth, wash, get dressed","body",5,"star","all",true),
+ T("07:10","Breakfast with family, no screens","heart",5,"star"),
+ T("16:15","Snack and free play, my choice","body",5,"grow","school"),
+ T("16:45","Homework, then tell 3 things I learned without looking","mind",15,"star","school",true),
+ T("17:30","Play outside: run, bike, ball games, 60 min","body",10,"grow"),
+ T("18:30","Maths sprint, 10 min","mind",10,"grow"),
+ T("18:45","Chess: 3 puzzles with the thinking card","mind",10,"grow"),
+ T("19:00","Set or clear the table","home",10,"star","all",true),
+ T("19:30","One kind act","heart",5,"grow"),
+ T("19:45","Bath, brush teeth, pyjamas","body",10,"star","all",true),
+ T("20:00","Pack school bag and clothes for tomorrow","home",5,"star","school"),
+ T("20:05","Read in bed, my choice","mind",10,"grow"),
+ T("20:30","Share 3 good things from today","heart",5,"grow"),
+ T("20:40","Lights out","body",5,"star"),
+ T("10:00","Help cook a meal","home",15,"star","weekend"),
+ T("11:00","Learn something new: project, museum or nature","mind",15,"grow","weekend"),
+ T("15:00","Slow chess game with Mom or Dad, then review","mind",15,"grow","weekend"),
+ T("16:00","Call or visit a grandparent","heart",10,"grow","weekend")];
+const REWARDS=()=>[{id:uid(),t:"Pick tonight's dinner",c:50},{id:uid(),t:"Board game night, my pick",c:60},{id:uid(),t:"Stay at the park 30 min longer",c:60},
+ {id:uid(),t:"Library or bookshop trip",c:100},{id:uid(),t:"New puzzle or chess book",c:150},{id:uid(),t:"Friend over to play",c:150},{id:uid(),t:"Day out with Mom or Dad",c:250},{id:uid(),t:"Big Lego or puzzle set fund",c:600}];
+const DEF=()=>({v:3,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,xp:0,
+ tasks:TASKS(),rewards:REWARDS(),done:{},own:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],intWeek:"",weekPaid:{},math:{},chess:[],xpDay:{}});
+function migrate(o){
+ if(!o||typeof o!="object")return DEF();
+ if((o.v||1)<3){const n=DEF();n.name=o.name&&o.name!="Champion"?o.name:"";["pts","save","give","notes","refl","goals","mood","log","intWeek","weekPaid"].forEach(f=>{if(o[f]!=null)n[f]=o[f]});n.xp=o.xp??o.earned??0;return n}
+ return Object.assign(DEF(),o);
+}
+
+let S=DEF(),db=null,ready=false,cur=new Date(),timer;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>addD(d,-((d.getDay()+6)%7));
+const weekKey=d=>key(monday(d));
+const isWk=d=>d.getDay()==0||d.getDay()==6;
+const onDay=(t,d)=>t.days=="all"||(t.days=="school"&&!isWk(d))||(t.days=="weekend"&&isWk(d));
+const dayTasks=d=>S.tasks.filter(t=>onDay(t,d)).sort((a,b)=>a.time.localeCompare(b.time));
+const toast=m=>{const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2600)};
+const nm=()=>S.name||"Your";
+
+function addLog(t,p,unit="★"){S.log.unshift({ts:Date.now(),t,p,u:unit});S.log=S.log.slice(0,200)}
+function flush(){if(timer){clearTimeout(timer);timer=null;store.save(JSON.parse(JSON.stringify(S))).catch(()=>{})}}
+addEventListener("pagehide",flush);document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
+function save(){render();if(!ready)return;clearTimeout(timer);$("saveState").textContent="Saving…";timer=setTimeout(()=>{timer=null;
+ store.save(JSON.parse(JSON.stringify(S))).then(()=>{$("saveState").textContent=store.cloud?"Saved and synced.":"Saved on this device."}).catch(e=>{$("saveState").textContent="Could not save: "+e.message});
+ if(store.cloud&&!navigator.onLine)$("saveState").textContent="Saved on this device. Will sync when online."},400)}
+
+function dayOk(d){const ts=dayTasks(d);if(!ts.length)return false;const dn=S.done[key(d)]||[];return ts.filter(t=>dn.includes(t.id)).length/ts.length>=.8}
+function goodDays(d){let n=0;const m=monday(d);for(let i=0;i<7;i++){const x=addD(m,i);if(x<=new Date()&&dayOk(x))n++}return n}
+function level(){let i=0;LEVELS.forEach((l,j)=>{if(S.xp>=l[1])i=j});return i}
+function mustDone(d){const ms=dayTasks(d).filter(t=>t.must),dn=S.done[key(d)]||[];return [ms.filter(t=>dn.includes(t.id)).length,ms.length]}
+function rate(t){let sch=0,dn=0,ow=0;for(let i=1;i<=42;i++){const x=addD(new Date(),-i);if(!onDay(t,x))continue;sch++;if((S.done[key(x)]||[]).includes(t.id))dn++;if((S.own[key(x)]||[]).includes(t.id))ow++}return [dn,sch,ow]}
+function ownWeek(){let d=0,o=0;const m=monday(new Date());for(let i=0;i<7;i++){const x=addD(m,i);if(x>new Date())break;const k=key(x),dn=S.done[k]||[],ow=S.own[k]||[];S.tasks.forEach(t=>{if(t.kind=="star"&&dn.includes(t.id)){d++;if(ow.includes(t.id))o++}})}return [o,d]}
+function xpCap(kind,max){const k=key(new Date()),c=S.xpDay[k]=S.xpDay[k]||{};c[kind]=(c[kind]||0)+1;return c[kind]<=max}
+function sleepNeed(a){return a<=5?[10,13]:a<=12?[9,12]:[8,10]}
+function sleepHrs(){const [bh,bm]=S.bed.split(":").map(Number),[wh,wm]=S.wake.split(":").map(Number);let m=(wh*60+wm)-(bh*60+bm);if(m<=0)m+=1440;return m/60}
+
+function hill(){
+ const li=level(),n=LEVELS.length,next=LEVELS[li+1],frac=next?(S.xp-LEVELS[li][1])/(next[1]-LEVELS[li][1]):0;
+ const pts=LEVELS.map((l,i)=>[60+i*(880/(n-1)),205-i*26]);
+ const p=pts[li],q=pts[Math.min(li+1,n-1)],me=[p[0]+(q[0]-p[0])*frac,p[1]+(q[1]-p[1])*frac];
+ $("hill").innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb2ff"/><stop offset="1" stop-color="#cfe2ff"/></linearGradient></defs>
+ <rect width="1000" height="240" fill="url(#g)"/><circle cx="880" cy="52" r="30" fill="#ffc93c"/>
+ <path d="M0 240 L140 120 L250 190 L420 70 L560 170 L760 30 L1000 160 L1000 240Z" fill="#9cc0f7"/>
+ <path d="M760 30 L700 78 L730 70 L760 90 L790 68 L815 80Z" fill="#fff"/>
+ <path d="M0 240 C200 200 300 230 500 190 C700 150 800 180 1000 120 L1000 240Z" fill="#3f7be0"/>
+ <path d="M0 240 C220 225 420 240 600 215 C780 190 880 210 1000 190 L1000 240Z" fill="#2557c2"/>
+ <path d="M${pts.map(x=>x.join(" ")).join(" L")}" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>
+ ${pts.map((x,i)=>`<g transform="translate(${x[0]} ${x[1]})"><line y1="0" y2="-34" stroke="#17203a" stroke-width="3"/><path d="M0 -34 L26 -27 L0 -20Z" fill="${i<=li?"#ff5a5f":"#fff"}"/><circle r="7" fill="${i<=li?"#ffc93c":"#fff"}" stroke="#17203a" stroke-width="2"/><text y="24" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="17" fill="#fff">${LEVELS[i][0]}</text></g>`).join("")}
+ <g transform="translate(${me[0]} ${me[1]-14})"><ellipse cy="14" rx="14" ry="4" fill="#17203a" opacity=".3"/><rect x="-9" y="-6" width="18" height="20" rx="7" fill="#ff7a2f"/><circle cy="-15" r="10" fill="#f5c9a0"/><path d="M-10 -18 Q0 -30 10 -18Z" fill="#17203a"/></g>`;
+ $("lvlTxt").textContent=next?`${next[1]-S.xp} XP to ${next[0]}. Only race your past self.`:"Top of the mountain. Now help someone else climb.";
+}
+
+function render(){
+ const d=cur,k=key(d),dn=S.done[k]||[],ow2=S.own[k]||[],ts=dayTasks(d),now=new Date(),isToday=k==key(now);
+ $("hi").textContent=S.name?S.name+"'s Growth Quest":"Growth Quest";
+ $("sPts").textContent=S.pts;$("sGood").textContent=goodDays(now)+"/5";const [ow,od]=ownWeek();$("sOwn").textContent=od?Math.round(ow/od*100)+"%":"–";$("sLvl").textContent=LEVELS[level()][0];
+ hill();
+ const v=VOICES[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%VOICES.length];
+ $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(v[0])} says</b><p>${esc(v[1])}</p></div>`;
+ const recent=S.notes.filter(n=>now-n.ts<7*864e5).slice(0,2);
+ $("notes").hidden=!recent.length;
+ $("notes").innerHTML=`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}</p>`).join("");
+ const md=S.mood[k];
+ $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" style="--c:${m[2]}" aria-pressed="${md==m[0]}"><i></i>${m[1]}</button>`).join("");
+ $("moodNote").textContent=md=="low"||md=="upset"?"Thanks for telling. Try the calm steps below, then talk with Mom or Dad.":"All feelings are OK. Naming them helps you handle them.";
+ const [mdn,mall]=mustDone(d),open=mdn>=mall,big=d.getDay()==+S.scrDay,mins=big?S.scrW:S.scrS;
+ $("screens").className="screens"+(open?" open":"");
+ $("screens").innerHTML=open?`<b>${big?"Screen day: "+esc(mins)+" min unlocked":"Up to "+esc(mins)+" min if needed"}</b><span>Must-dos finished. Enjoy, and screens off by ${esc(S.bed.replace(/^(\d\d):/,(a,h)=>String((+h+23)%24).padStart(2,"0")+":"))}.</span>`:`<b>Screens: ${mdn} of ${mall} must-dos done</b><span>First the must-dos, then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`;
+ $("dayTitle").textContent=isToday?"Today":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+ const doneT=ts.filter(t=>dn.includes(t.id));
+ $("dayDone").textContent=`${doneT.length} of ${ts.length} done${dayOk(d)?": a good day":""}`;
+ $("dayPts").textContent=`${doneT.filter(t=>t.kind=="star").reduce((a,t)=>a+ +t.pts,0)} ★ · ${doneT.reduce((a,t)=>a+ +t.pts,0)} XP`;
+ $("dayBar").style.width=(ts.length?doneT.length/ts.length*100:0)+"%";
+ $("nextD").disabled=isToday;
+ $("ownLine").textContent=od?`On my own this week: ${ow} of ${od} routines without a reminder.`:"Do a routine without anyone reminding you, then tap \"Did it on my own?\".";
+ $("tasks").innerHTML=ts.map(t=>{const on=dn.includes(t.id),a=AREAS[t.area]||AREAS.mind,st=t.kind=="star";return `<li class="task${on?" done":""}" style="--c:${a[1]}"><time>${esc(t.time)}</time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-label="Done: ${esc(t.t)}">${on?"✓":""}</button><div><div class="tx">${esc(t.t)}</div><span class="tag">${a[0]}${t.grad?" · on autopilot":""}</span>${t.must?' <span class="must">must-do</span>':""}${on&&st?`<br><button class="own${ow2.includes(t.id)?" on":""}" data-o="${esc(t.id)}" aria-pressed="${ow2.includes(t.id)}">${ow2.includes(t.id)?"✓ On my own +"+esc(t.pts):"Did it on my own? +"+esc(t.pts)}</button>`:""}</div><span class="pt ${st?"star":"grow"}">${st?"+"+esc(t.pts)+" ★":"+"+esc(t.pts)+" XP"}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
+ // jars
+ $("jSpend").textContent=S.pts;$("jSave").textContent=S.save;$("jGive").textContent=S.give;$("useGive").disabled=S.give<100;
+ $("rewards").innerHTML=S.rewards.map(r=>`<div class="item"><b>${esc(r.t)}</b><div class="row" style="justify-content:space-between"><span class="cost">${esc(r.c)} ★</span><button class="sm ${S.pts>=r.c?"go":""}" data-r="${esc(r.id)}" ${S.pts>=r.c?"":"disabled"}>${S.pts>=r.c?"Get it":"Need "+(r.c-S.pts)}</button></div></div>`).join("");
+ // growth
+ const wk={mind:0,body:0,heart:0,home:0,money:0};
+ for(let i=0;i<7;i++){const x=addD(now,-i),dd=S.done[key(x)]||[];S.tasks.forEach(t=>{if(dd.includes(t.id))wk[t.area]=(wk[t.area]||0)+ +t.pts})}
+ wk.money=S.log.filter(l=>now-l.ts<7*864e5&&/save jar|give jar/i.test(l.t)&&l.p<0).reduce((a,l)=>a-l.p,0);
+ const mx=Math.max(20,...Object.values(wk));
+ $("areas").innerHTML=Object.entries(AREAS).map(([k2,a])=>`<div class="bar3" style="--c:${a[1]}"><span>${a[0]}</span><div class="bar"><i style="width:${wk[k2]/mx*100}%"></i></div><b>${wk[k2]}</b></div>`).join("");
+ $("moodWeek").innerHTML=Array.from({length:7},(_,i)=>{const x=addD(monday(now),i),m=MOODS.find(z=>z[0]==S.mood[key(x)]);return `<div style="${m?"--c:"+m[2]:""}"><i></i>${x.toLocaleDateString(undefined,{weekday:"short"})}<br>${m?m[1]:"–"}</div>`}).join("");
+ $("levels").innerHTML=LEVELS.map((l,i)=>`<div class="bar3" style="--c:${i<=level()?"var(--coral)":"var(--line)"}"><span>${l[0]}</span><div class="bar"><i style="width:${Math.min(100,S.xp/Math.max(1,l[1])*100)}%"></i></div><b>${l[1]}</b></div>`).join("");
+ $("log").innerHTML=S.log.map(l=>`<li><span>${esc(l.t)}<br><span class="tag">${new Date(l.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"})}</span></span><span class="p ${l.p<0?"neg":""}">${l.p>0?"+":""}${esc(l.p)} ${esc(l.u||"★")}</span></li>`).join("")||`<li class="note">Stars, XP and notes show here.</li>`;
+ const wkk=weekKey(now),r=S.refl[wkk]||{},g=S.goals[wkk]||{};
+ $("weekLbl").textContent="Week of "+new Date(wkk+"T12:00").toLocaleDateString(undefined,{month:"long",day:"numeric"});
+ const fill=(id,val)=>{const e=$(id);if(document.activeElement!==e)e.value=val??""};
+ ["r1","r2","r3","r4"].forEach((id,i)=>fill(id,r["a"+i]));
+ fill("gGoal",g.goal);fill("gWhen",g.when);fill("gThen",g.then);$("goalDone").checked=!!g.done;
+ fill("hWhat",S.hard.what);fill("hUntil",S.hard.until);fill("hFocus",S.hard.focus);
+ // parent
+ fill("pName",S.name);fill("pAge",S.age);fill("pBed",S.bed);fill("pWake",S.wake);fill("pScrS",S.scrS);fill("pScrW",S.scrW);fill("pScrD",S.scrDay);
+ const [lo,hi]=sleepNeed(+S.age||9),h=sleepHrs();
+ $("sleepChk").innerHTML=`<div class="${h<lo?"warn":"ok"}">${h.toFixed(1)} hours of sleep. Recommended at age ${esc(S.age)}: ${lo}–${hi} hours.${h<lo?" Try an earlier lights out.":""}</div>`;
+ $("intNote").textContent=S.intWeek==wkk?"Interest already paid this week.":`This week's interest: ${Math.ceil(S.save*.1)} stars.`;
+ $("payInt").disabled=S.intWeek==wkk||S.save<1;
+ const t2own=t=>rate(t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
+ $("grads").innerHTML=ready6.map(([t,[a,b]])=>`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
+ renderChess();renderMath();
+ edit();
+}
+
+function edit(){
+ const f=document.activeElement;if(f&&f.closest&&(f.closest("#edTasks")||f.closest("#edRewards")))return;
+ const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${k==v?" selected":""}>${l}</option>`).join("");
+ $("edTasks").innerHTML=S.tasks.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(t=>`<div class="ed" data-id="${esc(t.id)}"><input type="time" data-f="time" value="${esc(t.time)}" aria-label="Time"><input class="wide" data-f="t" value="${esc(t.t)}" aria-label="Task"><select data-f="area" aria-label="Area">${opt(Object.fromEntries(Object.entries(AREAS).map(([k,a])=>[k,a[0]])),t.area)}</select><select data-f="kind" aria-label="Type">${opt({star:"★ Routine",grow:"Growth"},t.kind)}</select><input type="number" data-f="pts" value="${esc(t.pts)}" aria-label="Points"><select data-f="days" aria-label="Days">${opt({all:"Every day",school:"School days",weekend:"Weekend"},t.days)}</select><label class="mk"><input type="checkbox" data-f="must" ${t.must?"checked":""} aria-label="Must-do"> must</label><button data-del="${esc(t.id)}" aria-label="Delete task">✕</button></div>`).join("");
+ $("edRewards").innerHTML=S.rewards.map(r=>`<div class="ed r" data-rid="${esc(r.id)}"><input data-f="t" value="${esc(r.t)}" aria-label="Reward"><input type="number" data-f="c" value="${esc(r.c)}" aria-label="Cost"><button data-delr="${esc(r.id)}" aria-label="Delete reward">✕</button></div>`).join("");
+}
+
+const R=[
+ ["Expected rewards for activities a child already enjoys tend to lower his own interest in them later.","Deci, Koestner & Ryan 1999, meta-analysis of 128 studies; Lepper, Greene & Nisbett 1973","Reading, practice, play and kindness earn XP, not spendable stars","strong"],
+ ["Rewarding young children for helping made them help less afterwards.","Warneken & Tomasello 2008","Kindness is never paid; parents write an \"I noticed\" note instead","moderate"],
+ ["Token systems reliably improve routines when rewards are immediate, consistent and reachable, then faded out.","Kazdin, Parent Management Training research","Stars for chores, self-care and homework only; habits graduate after 6 weeks","strong"],
+ ["New habits took a median of about 66 days to become automatic (range 18–254). Missing a single day didn't derail them.","Lally et al. 2010","Graduation rule; a good week is 5 of 7 good days instead of a fragile streak","moderate"],
+ ["Praising effort and strategy (\"you tried a new way\") leads to more persistence after failure than praising ability (\"you're smart\").","Mueller & Dweck 1998; Cimpian et al. 2007; Gunderson et al. 2013","Messages and notes praise process; the app never calls him smart or a champion","moderate"],
+ ["Growth-mindset lessons have small average effects on grades, larger for struggling students. How parents react to failure shapes children's mindset more than parents' own beliefs.","Sisk et al. 2018 meta-analysis; Yeager et al. 2019; Haimovitz & Dweck 2016","\"Best mistake\" in the Sunday talk; parents treat failure as learning","mixed"],
+ ["Grit predicts success only modestly and overlaps with conscientiousness. Sticking with a chosen challenge is still a trainable skill.","Credé, Tynan & Harms 2017 meta-analysis; Duckworth's family \"hard thing\" rule","He picks one hard thing and keeps it until a set date","mixed"],
+ ["Focused practice with a specific goal and feedback matters, but explains only part of skill (about 18–26% in sport, music and games).","Macnamara, Hambrick & Oswald 2014","Practice has one focus per week; enjoyment and rest also count","moderate"],
+ ["Children are most motivated when they feel autonomy, competence and connection.","Ryan & Deci 2000; Grolnick, autonomy-supportive parenting","He sets his goal, picks his hard thing and rewards, and checks in on feelings","strong"],
+ ["Warm parenting with clear, explained rules is linked to better grades, behaviour and wellbeing than harsh or permissive styles.","Baumrind; Pinquart 2016–2017 meta-analyses","No star fines or shaming; routines are clear, praise is warm","strong"],
+ ["\"When X happens, I will do Y\" plans strongly improve follow-through (effect size about 0.65).","Gollwitzer & Sheeran 2006 meta-analysis","Weekly goal is written as a when–then plan","strong"],
+ ["Testing yourself and spreading out study beat re-reading for long-term learning.","Dunlosky et al. 2013","Homework ends with saying 3 things learned without looking","strong"],
+ ["Children 6–12 need 9–12 hours of sleep; teens 13–18 need 8–10.","American Academy of Sleep Medicine, Paruthi et al. 2016","Sleep check in Parent settings; lights out 20:45 gives 10 hours","strong"],
+ ["Children 5–17 should average 60 minutes a day of moderate to vigorous activity.","World Health Organization 2020","Active play is 60 minutes, not 45","strong"],
+ ["Unstructured free play builds creativity, problem solving and stress control.","Ginsburg 2007 and Yogman et al. 2018, American Academy of Pediatrics","Protected free play time after school","moderate"],
+ ["Parents who name and accept children's emotions raise kids with better emotional control.","Gottman 1997; Havighurst et al. 2010, Tuning in to Kids trial","Daily feelings check-in; parents see the week","moderate"],
+ ["Children aged 9–11 who did 3 kind acts a week became better liked by classmates. Gratitude lists raised young teens' wellbeing a little.","Layous et al. 2012; Froh et al. 2008","Daily kind act and 3 good things, unpaid","moderate"],
+ ["The famous marshmallow test link to later success shrank a lot in a larger replication.","Watts, Duncan & Quan 2018","Save jar teaches money skills, not \"willpower\"","mixed"],
+ ["Using a food as a reward made children like it more. Using screens as the prize likely raises their pull the same way.","Birch et al. 1980, applied by reasoning","Screens aren't bought; a fixed allowance unlocks after must-dos (\"first, then\")","reasoned"],
+ ["Children praised with inflated words (\"incredibly good!\") avoided challenges afterwards, especially those with low self-esteem. Parents' overvaluation predicted later narcissism.","Brummelman et al. 2014 and 2015","Notes and messages are specific and honest, never inflated","moderate"],
+ ["Love that seems to depend on performance makes children's self-worth fragile and raises resentment.","Assor, Roth & Deci 2004","Love is unconditional; feedback on work is honest. No stars taken away","moderate"],
+ ["Reacting to tantrums by giving in teaches that crying works; calm attention to calm behaviour reduces outbursts.","Kazdin, Parent Management Training","Plan: stay warm, don't change the answer, praise him once calm","strong"],
+ ["Teaching children to talk themselves through steps reduced impulsive mistakes.","Meichenbaum & Goodman 1971","Chess thinking card before every move","moderate"],
+ ["Serious study of positions and games predicted chess skill better than just playing.","Charness et al. 2005","Daily puzzles, slow games, a review after each game","moderate"],
+ ["Chess doesn't reliably make children better at maths or school in general.","Sala & Gobet 2016 and 2017 meta-analyses","Chess and maths are practised separately, each for its own sake","strong"],
+ ["Mixed practice of different problem types beat practising one type at a time on later tests.","Rohrer, Dedrick & Stershic 2015","Mixed maths sprint; misses come back for a second try","moderate"],
+ ["Playing simple number board games improved young children's number sense.","Siegler & Ramani 2008","Family maths games in the plan","moderate"],
+ ["When maths-anxious parents help a lot with homework, children learn less and become more anxious.","Maloney et al. 2015","Plan: never say \"I'm bad at maths\"; keep help calm and short","moderate"],
+ ["Teaching children to plan, monitor and check their own work gives large learning gains.","Education Endowment Foundation toolkit, metacognition","He checks his own work before asking for praise","moderate"],
+ ["Reminders that fade gradually help children take over routines.","Prompt-fading and self-management research","3-stage reminder plan and the \"on my own\" bonus","reasoned"],
+ ["A climate of personal improvement, rather than beating others, goes with more enjoyment and less anxiety in young athletes.","Ames 1992; Harwood et al. 2015 review","Only his own progress is shown; no rankings","moderate"]];
+const EVC={strong:"#8fd3c7",moderate:"#a9c6ff",mixed:"#ffe08a",reasoned:"#ffb3b5"};
+$("rtab").innerHTML=R.map(r=>`<tr><td>${r[0]}</td><td class="src">${r[1]}</td><td>${r[2]}</td><td><span class="ev" style="--c:${EVC[r[3]]}">${r[3]}</span></td></tr>`).join("");
+const IDEAS=[
+ ["Catch him doing well","Aim for many more positive comments than corrections. Describe the act: \"You put your shoes away without being asked.\""],
+ ["Calm, short consequences","When rules break, use a calm, brief, related consequence, then reconnect. Don't take away stars he's earned."],
+ ["Talk about mistakes at dinner","Share your own mistake of the day first. Ask \"What did you try? What will you try next?\""],
+ ["15 minutes of his time","Daily one-on-one play that he leads: no phone, no teaching, no correcting."],
+ ["Plan with him, not for him","Build the schedule together and let him choose the order of evening tasks."],
+ ["When he wants a yes","Feeling, process, truth: \"You hoped it was right. I like how you tried. This bit isn't right yet; let's find it.\" Don't give in to tears."],
+ ["Fade the stars","When a routine graduates, praise it and move on. The goal is \"this is who I am\", not \"what do I get\"."],
+ ["Model it","Read where he can see you, put your phone away at meals, apologise when you're wrong."],
+ ["Protect the basics","Sleep, active play, family meals and free time come before extra classes."],
+ ["Notice his feelings","If he picks low or upset, listen first: \"That sounds hard. Tell me more.\" Problem-solve only afterwards."]];
+$("ideas").innerHTML=IDEAS.map(i=>`<div><h3>${i[0]}</h3><p>${i[1]}</p></div>`).join("");
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==b.dataset.v));edit()});
+$("prevD").onclick=()=>{cur=addD(cur,-1);render()};$("nextD").onclick=()=>{cur=addD(cur,1);render()};$("todayD").onclick=()=>{cur=new Date();render()};
+$("moods").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const k=key(cur);S.mood[k]=S.mood[k]==b.dataset.m?undefined:b.dataset.m;if(!S.mood[k])delete S.mood[k];save()};
+$("tasks").onclick=e=>{const ob=e.target.closest("[data-o]");if(ob){const k=key(cur),t=S.tasks.find(x=>x.id==ob.dataset.o);if(!t)return;const o=S.own[k]=S.own[k]||[],j=o.indexOf(t.id),p=+t.pts;
+ if(j<0){o.push(t.id);S.pts+=p;S.xp+=p;addLog("On my own: "+t.t,p);toast("Nobody had to remind you. That's being responsible.")}else{o.splice(j,1);S.pts-=p;S.xp=Math.max(0,S.xp-p);addLog("Undo on my own: "+t.t,-p)}save();return}
+ const b=e.target.closest("[data-t]");if(!b)return;const k=key(cur),t=S.tasks.find(x=>x.id==b.dataset.t);if(!t)return;
+ const dn=S.done[k]=S.done[k]||[],i=dn.indexOf(t.id),st=t.kind=="star",p=+t.pts;
+ if(i<0){dn.push(t.id);S.xp+=p;if(st)S.pts+=p;addLog(t.t,p,st?"★":"XP");toast(PRAISE[Math.floor(Math.random()*PRAISE.length)])}
+ else{dn.splice(i,1);S.xp=Math.max(0,S.xp-p);if(st)S.pts-=p;addLog("Undo: "+t.t,-p,st?"★":"XP");const o=S.own[k]||[],j=o.indexOf(t.id);if(j>=0){o.splice(j,1);S.pts-=p;S.xp=Math.max(0,S.xp-p);addLog("Undo on my own: "+t.t,-p)}}
+ const wk=weekKey(cur);if(goodDays(cur)>=5&&!S.weekPaid[wk]){S.weekPaid[wk]=1;S.pts+=30;S.xp+=30;addLog("Great week: 5 good days",30);toast("Great week! 5 good days, +30 ★")}
+ save()};
+$("usedCalm").onclick=()=>{if(!xpCap("calm",3)){toast("Well done staying calm today.");return}S.xp+=5;addLog("Used my calm steps",5,"XP");toast("You calmed yourself down. That's a big-kid skill.");save()};
+$("rewards").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=S.rewards.find(x=>x.id==b.dataset.r);if(!r||S.pts<r.c)return;S.pts-=r.c;addLog("Reward: "+r.t,-r.c);toast("Enjoy: "+r.t);save()};
+const amt=id=>Math.max(0,Math.floor(+$(id).value||0));
+$("toSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.pts);if(!a)return;S.pts-=a;S.save+=a;addLog("Moved to save jar",-a);save()};
+$("fromSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.save);if(!a)return;S.save-=a;S.pts+=a;addLog("Took from save jar",a);save()};
+$("toGive").onclick=()=>{const a=Math.min(amt("giveAmt"),S.pts);if(!a)return;S.pts-=a;S.give+=a;addLog("Moved to give jar",-a);save()};
+$("useGive").onclick=()=>{if(S.give<100)return;S.give-=100;addLog("Give jar: good deed chosen",0);toast("Plan your good deed together!");save()};
+$("saveRef").onclick=()=>{const w=weekKey(new Date()),o={};["r1","r2","r3","r4"].forEach((id,i)=>o["a"+i]=$(id).value);
+ if(!Object.values(o).some(x=>x.trim())){toast("Write at least one answer");return}
+ const had=S.refl[w];S.refl[w]=o;if(!had)addLog("Sunday talk together",0,"");toast("Saved. Thanks for talking together.");save()};
+$("saveGoal").onclick=()=>{const w=weekKey(new Date());S.goals[w]={goal:$("gGoal").value,when:$("gWhen").value,then:$("gThen").value,done:$("goalDone").checked};toast("Goal saved");save()};
+$("goalDone").onchange=()=>{const w=weekKey(new Date()),g=S.goals[w]||{goal:$("gGoal").value,when:$("gWhen").value,then:$("gThen").value};const was=g.done;g.done=$("goalDone").checked;S.goals[w]=g;
+ if(g.done&&!was&&!g.paidXp){g.paidXp=1;S.xp+=20;addLog("Weekly goal reached",20,"XP");toast("You did what you planned. +20 XP")}save()};
+$("saveHard").onclick=()=>{S.hard={what:$("hWhat").value,until:$("hUntil").value,focus:$("hFocus").value};toast("Saved. One step at a time.");save()};
+const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>{S[f]=num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value;save()})};
+pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);
+$("sendNote").onclick=()=>{const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
+ S.notes.unshift({ts:Date.now(),t});S.notes=S.notes.slice(0,60);if(p){S.pts+=p;S.xp+=p}addLog("Note: "+t,p);$("nText").value="";$("nPts").value=0;toast("Note sent");save()};
+$("payInt").onclick=()=>{const w=weekKey(new Date());if(S.intWeek==w)return;const i=Math.ceil(S.save*.1);S.save+=i;S.intWeek=w;addLog("Save jar interest",i);toast("+"+i+" interest");save()};
+$("grads").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;const t=S.tasks.find(x=>x.id==b.dataset.g);if(!t)return;t.kind="grow";t.grad=true;addLog("Habit graduated: "+t.t,0,"");toast("Graduated! This habit is now part of who he is.");save()};
+const onEd=e=>{const el=e.target,row=el.closest("[data-id],[data-rid]");if(!row||!el.dataset.f)return;
+ const o=row.dataset.id?S.tasks.find(t=>t.id==row.dataset.id):S.rewards.find(r=>r.id==row.dataset.rid);if(!o)return;
+ o[el.dataset.f]=el.type=="checkbox"?el.checked:el.type=="number"?Math.max(0,Math.floor(+el.value||0)):el.value;save()};
+$("edTasks").addEventListener("change",onEd);$("edRewards").addEventListener("change",onEd);
+$("edTasks").onclick=e=>{const b=e.target.closest("[data-del]");if(!b)return;S.tasks=S.tasks.filter(t=>t.id!=b.dataset.del);save()};
+$("edRewards").onclick=e=>{const b=e.target.closest("[data-delr]");if(!b)return;S.rewards=S.rewards.filter(r=>r.id!=b.dataset.delr);save()};
+$("addT").onclick=()=>{S.tasks.push(T("12:00","New task","mind",10,"star"));save();edit()};
+$("addR").onclick=()=>{S.rewards.push({id:uid(),t:"New reward",c:50});save();edit()};
+$("resetAll").onclick=()=>{$("resetAsk").hidden=false};$("resetNo").onclick=()=>{$("resetAsk").hidden=true};
+$("resetYes").onclick=()=>{const keep={pin:S.pin,name:S.name,age:S.age,scrDay:S.scrDay,bed:S.bed,wake:S.wake,scrS:S.scrS,scrW:S.scrW,tasks:S.tasks,rewards:S.rewards};S=Object.assign(DEF(),keep);$("resetAsk").hidden=true;toast("Fresh start");save()};
+
+// ---------- maths sprint ----------
+const rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const SK={
+ add:["Add within 20",()=>{const a=rn(2,12),b=rn(2,20-a);return [`${a} + ${b}`,a+b]},"Make 10 first: 8 + 5 → 8 + 2 = 10, then 3 more = 13."],
+ sub:["Take away within 20",()=>{const c=rn(8,20),b=rn(2,c-1);return [`${c} − ${b}`,c-b]},"Think addition: 13 − 5 → what plus 5 makes 13? Count up from 5."],
+ miss:["Missing number",()=>{const a=rn(2,12),c=rn(a+2,20);return [`${a} + ? = ${c}`,c-a]},"Count up from the first number to the total."],
+ dbl:["Doubles and halves",()=>{if(Math.random()<.5){const a=rn(3,15);return [`Double ${a}`,a*2]}const a=rn(2,15);return [`Half of ${a*2}`,a]},"Double means add it to itself. Half means share it into 2 equal groups."],
+ x1:["Times 2, 5, 10",()=>{const a=[2,5,10][rn(0,2)],b=rn(1,10);return [`${b} × ${a}`,a*b]},"Skip count: 5, 10, 15, 20… Count how many jumps."],
+ x2:["Times 3 and 4",()=>{const a=rn(3,4),b=rn(1,10);return [`${b} × ${a}`,a*b]},"× 4 is double, then double again. × 3 is double plus one more group."],
+ two:["Add 2-digit numbers",()=>{const a=rn(11,59),b=rn(11,39);return [`${a} + ${b}`,a+b]},"Add the tens, add the ones, then put them together."],
+ mix:["Mixed",null,""]};
+let M=null;
+function newSprint(sk){const keys=Object.keys(SK).filter(x=>x!="mix"),qs=[];for(let i=0;i<10;i++){const kk=sk=="mix"?keys[rn(0,keys.length-1)]:sk,[q,a]=SK[kk][1]();qs.push({q,a,sk:kk,retry:false})}M={sk,qs,i:0,first:0,fb:null,done:false};renderMath()}
+function renderMath(){
+ const ms=S.math||{};
+ $("skills").innerHTML=Object.entries(SK).map(([k,v])=>`<button class="${M&&M.sk==k?"on":""}" data-sk="${k}">${v[0]}${ms[k]?" · best "+ms[k].best+"/10":""}</button>`).join("");
+ const box=$("mathBox");
+ if(!M){box.innerHTML=`<p>Pick a skill to start. Try "Mixed" when you feel ready: mixing skills makes learning stick.</p>`;return}
+ if(M.done){const r=ms[M.sk];box.innerHTML=`<div class="mq">${M.first}/10</div><p>first try right${r&&r.best==M.first&&r.runs>1?": your best yet!":"."} ${M.first<10?"The ones you missed got a second try, which is exactly how brains learn.":"Ready for a harder skill?"}</p><div class="row"><button class="go" id="again">Go again</button></div>`;$("again").onclick=()=>newSprint(M.sk);return}
+ const q=M.qs[M.i];
+ box.innerHTML=`<p class="tag">Question ${Math.min(M.i+1,10)}${M.i>=10?" (second try)":""} · ${SK[q.sk][0]}</p><div class="mq">${q.q} = ?</div>
+ <form class="mrow" id="mForm"><input id="mAns" inputmode="numeric" autocomplete="off" aria-label="Your answer" ${M.fb?"disabled":""}><button class="go" ${M.fb?"type=\"button\" id=\"mNext\"":""}>${M.fb?"Next":"Check"}</button></form>
+ ${M.fb?`<div class="fb ${M.fb.ok?"y":"n"}">${M.fb.ok?"Yes! "+(q.retry?"You got it the second time.":""):`Not yet. ${q.q} = ${q.a}. ${SK[q.sk][2]} It'll come back at the end.`}</div>`:""}`;
+ $("mForm").onsubmit=e=>{e.preventDefault();if(M.fb)return;const v=$("mAns").value.trim();if(v==="")return;const ok=+v===q.a;
+  if(ok&&!q.retry)M.first++;if(!ok&&!q.retry)M.qs.push({...q,retry:true});M.fb={ok};renderMath();setTimeout(()=>$("mNext")&&$("mNext").focus(),0)};
+ if(M.fb)$("mNext").onclick=()=>{M.i++;M.fb=null;if(M.i>=M.qs.length){M.done=true;const r=S.math[M.sk]||{runs:0,best:0,last:0};r.runs++;r.last=M.first;r.best=Math.max(r.best,M.first);S.math[M.sk]=r;
+   if(xpCap("math",3)){S.xp+=10;addLog("Maths sprint: "+SK[M.sk][0]+" "+M.first+"/10",10,"XP")}else addLog("Maths sprint: "+SK[M.sk][0]+" "+M.first+"/10",0,"XP");save()}renderMath();setTimeout(()=>$("mAns")&&$("mAns").focus(),0)};
+ if(!M.fb)setTimeout(()=>{if(document.activeElement===document.body||document.activeElement.closest("#mathBox"))$("mAns").focus()},0);
+}
+$("skills").onclick=e=>{const b=e.target.closest("[data-sk]");if(b)newSprint(b.dataset.sk)};
+// ---------- chess ----------
+function renderChess(){const c=S.chess||[],n=c.length,all=c.filter(x=>x.card=="all").length;
+ $("chessStat").textContent=n?`Reviews saved: ${n}. Thinking card on every move: ${Math.round(all/n*100)}%.`:"";
+ $("chessLog").innerHTML=c.slice(0,10).map(x=>`<li><span>${esc(x.l||"(no note)")}<br><span class="tag">${esc(x.r)} · card: ${x.card=="all"?"every move":x.card=="some"?"some moves":"forgot"}</span></span></li>`).join("")}
+$("saveChess").onclick=()=>{const l=$("cLesson").value.trim();if(!l){toast("Write the one moment to remember");return}
+ S.chess.unshift({ts:Date.now(),r:$("cRes").value,card:$("cCard").value,l});S.chess=S.chess.slice(0,100);
+ if(xpCap("chess",3)){S.xp+=10;addLog("Chess review",10,"XP")}$("cLesson").value="";toast("Reviewed. That's how chess players get strong.");save()};
+
+// ---------- PIN ----------
+const hash=s=>{let h=5381;for(const c of "gq:"+s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+let unlocked=false;
+function gate(){const lock=!!S.pin&&!unlocked;$("pinGate").hidden=!lock;$("parentBody").hidden=lock}
+$("pinGate").onsubmit=e=>{e.preventDefault();if(hash($("pinIn").value)==S.pin){unlocked=true;$("pinIn").value="";$("pinErr").textContent="";gate()}else $("pinErr").textContent="Wrong PIN"};
+$("pinSave").onclick=()=>{const v=$("pinSet").value.trim();if(!/^\d{4,8}$/.test(v)){toast("Use 4 to 8 digits");return}S.pin=hash(v);unlocked=true;$("pinSet").value="";toast("PIN set");save()};
+$("pinLock").onclick=()=>{if(!S.pin){toast("Set a PIN first");return}unlocked=false;gate();document.querySelector('[data-v=today]').click()};
+document.querySelector('[data-v=parent]').addEventListener("click",gate);
+// ---------- backup ----------
+$("bkCopy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast("Backup copied. Paste it into Notes to keep it.")}catch(e){toast("Couldn't copy on this device")}};
+$("bkLoad").onclick=()=>{try{const o=JSON.parse($("bkIn").value);if(!o||!Array.isArray(o.tasks))throw 0;S=migrate(o);$("bkIn").value="";toast("Backup restored");save()}catch(e){toast("That doesn't look like a backup")}};
+// ---------- install hint ----------
+{const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1),standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+ let seen=false;try{seen=localStorage.getItem("gq-install")=="1"}catch(e){}
+ $("install").hidden=!(ios&&!standalone&&!seen);$("installX").onclick=()=>{$("install").hidden=true;try{localStorage.setItem("gq-install","1")}catch(e){}}}
+if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+// ---------- auth + sync ----------
+const aErr=m=>{$("aErr").hidden=!m;$("aErr").textContent=m||""};
+const nice=e=>{const c=(e&&e.code)||"";return c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found")?"Email or password is wrong.":c.includes("email-already")?"That email already has an account. Sign in instead.":c.includes("weak-password")?"Use at least 6 characters.":c.includes("network")?"No internet connection.":c.includes("api-key")||c.includes("configuration-not-found")||c.includes("operation-not-allowed")?"Sync isn't set up correctly yet. Check the Firebase settings.":(e&&e.message)||"Something went wrong."};
+$("authForm").onsubmit=async e=>{e.preventDefault();aErr("");try{await store.signIn($("aEmail").value.trim(),$("aPass").value)}catch(x){aErr(nice(x))}};
+$("aUp").onclick=async()=>{aErr("");if(!$("authForm").reportValidity())return;try{await store.signUp($("aEmail").value.trim(),$("aPass").value)}catch(x){aErr(nice(x))}};
+$("aReset").onclick=async()=>{const em=$("aEmail").value.trim();if(!em){aErr("Type your email first.");return}try{await store.reset(em);aErr("Check your email for a reset link.")}catch(x){aErr(nice(x))}};
+$("signOut").onclick=async()=>{await store.signOut();ready=false;S=DEF();unlocked=false;render()};
+render();
+store.start({
+ onUser(u){$("auth").hidden=!!u;$("acct").textContent=u?(u.local?"This device only: no sync set up.":"Signed in as "+u.email+". Sign in with the same account on every device."):"";$("signOut").hidden=!u||!!u.local;if(!u){ready=false}},
+ onState(data,meta){
+  if(timer)return;
+  if(data){S=migrate(data);ready=true}
+  else if(!meta||!meta.fromCache){S=DEF();ready=true;save();return}
+  $("saveState").textContent=meta&&meta.hasPendingWrites?"Saved on this device. Will sync when online.":store.cloud?"Synced.":"Saved on this device.";
+  gate();render()},
+ onError(m){$("saveState").textContent="Sync problem: "+m}
+});
+
+}
