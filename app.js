@@ -44,7 +44,7 @@ const TASKS=()=>[
 const REWARDS=()=>[{id:uid(),t:"Pick tonight's dinner",c:50},{id:uid(),t:"Board game night, my pick",c:60},{id:uid(),t:"Stay at the park 30 min longer",c:60},
  {id:uid(),t:"Library or bookshop trip",c:100},{id:uid(),t:"New puzzle or chess book",c:150},{id:uid(),t:"Friend over to play",c:150},{id:uid(),t:"Day out with Mom or Dad",c:250},{id:uid(),t:"Big Lego or puzzle set fund",c:600}];
 const DEF=()=>({v:3,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,xp:0,
- tasks:TASKS(),rewards:REWARDS(),done:{},own:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],intWeek:"",weekPaid:{},math:{},chess:[],xpDay:{}});
+ tasks:TASKS(),rewards:REWARDS(),done:{},own:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],xpDay:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)<3){const n=DEF();n.name=o.name&&o.name!="Champion"?o.name:"";["pts","save","give","notes","refl","goals","mood","log","intWeek","weekPaid"].forEach(f=>{if(o[f]!=null)n[f]=o[f]});n.xp=o.xp??o.earned??0;return n}
@@ -52,6 +52,10 @@ function migrate(o){
 }
 
 let S=DEF(),db=null,ready=false,cur=new Date(),timer;
+let parent=false,pinFails=0,pinWaitUntil=0,idleT;
+const hasPin=()=>!!(S.pinH||S.pin);
+const kid=()=>hasPin()&&!parent;
+const isTodayK=k=>k==key(new Date());
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -120,10 +124,16 @@ function render(){
  $("dayBar").style.width=(ts.length?doneT.length/ts.length*100:0)+"%";
  $("nextD").disabled=isToday;
  $("ownLine").textContent=od?`On my own this week: ${ow} of ${od} routines without a reminder.`:"Do a routine without anyone reminding you, then tap \"Did it on my own?\".";
- $("tasks").innerHTML=ts.map(t=>{const on=dn.includes(t.id),a=AREAS[t.area]||AREAS.mind,st=t.kind=="star";return `<li class="task${on?" done":""}" style="--c:${a[1]}"><time>${esc(t.time)}</time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-label="Done: ${esc(t.t)}">${on?"✓":""}</button><div><div class="tx">${esc(t.t)}</div><span class="tag">${a[0]}${t.grad?" · on autopilot":""}</span>${t.must?' <span class="must">must-do</span>':""}${on&&st?`<br><button class="own${ow2.includes(t.id)?" on":""}" data-o="${esc(t.id)}" aria-pressed="${ow2.includes(t.id)}">${ow2.includes(t.id)?"✓ On my own +"+esc(t.pts):"Did it on my own? +"+esc(t.pts)}</button>`:""}</div><span class="pt ${st?"star":"grow"}">${st?"+"+esc(t.pts)+" ★":"+"+esc(t.pts)+" XP"}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
+ $("tasks").innerHTML=ts.map(t=>{const on=dn.includes(t.id),a=AREAS[t.area]||AREAS.mind,st=t.kind=="star";return `<li class="task${on?" done":""}" style="--c:${a[1]}"><time>${esc(t.time)}</time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${on?"✓":""}</button><div><div class="tx">${esc(t.t)}</div><span class="tag">${a[0]}${t.grad?" · on autopilot":""}</span>${t.must?' <span class="must">must-do</span>':""}${on&&st?`<br><button class="own${ow2.includes(t.id)?" on":""}" data-o="${esc(t.id)}" aria-pressed="${ow2.includes(t.id)}">${ow2.includes(t.id)?"✓ On my own +"+esc(t.pts):"Did it on my own? +"+esc(t.pts)}</button>`:""}</div><span class="pt ${st?"star":"grow"}">${st?"+"+esc(t.pts)+" ★":"+"+esc(t.pts)+" XP"}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
  // jars
  $("jSpend").textContent=S.pts;$("jSave").textContent=S.save;$("jGive").textContent=S.give;$("useGive").disabled=S.give<100;
- $("rewards").innerHTML=S.rewards.map(r=>`<div class="item"><b>${esc(r.t)}</b><div class="row" style="justify-content:space-between"><span class="cost">${esc(r.c)} ★</span><button class="sm ${S.pts>=r.c?"go":""}" data-r="${esc(r.id)}" ${S.pts>=r.c?"":"disabled"}>${S.pts>=r.c?"Get it":"Need "+(r.c-S.pts)}</button></div></div>`).join("");
+ $("pending").innerHTML=S.req.length?`<h2>Waiting for Mom or Dad</h2>`+S.req.map(q=>`<div class="req"><span>${esc(q.t)}${q.type=="reward"?" · "+esc(q.c)+" ★ held":""}</span>${q.type=="reward"?`<button class="sm" data-cancel="${esc(q.id)}">Cancel</button>`:""}</div>`).join(""):"";
+ $("approvals").innerHTML=`<h2>Requests to approve</h2>`+(S.req.length?S.req.map(q=>`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-no="${esc(q.id)}">Not yet</button></span></div>`).join(""):`<p class="note" style="margin:0">Nothing waiting. When he asks for a reward or to take stars out of the save jar, it shows here on every signed-in device.</p>`);
+ $("navParent").innerHTML="Parent settings"+(S.req.length?`<span class="badge">${S.req.length}</span>`:"");
+ const mb=$("modeBar");mb.className=!hasPin()?"off":parent?"par":"kid";
+ mb.innerHTML=!hasPin()?`<span>Child mode is off: anyone can change everything.</span><button class="sm" id="mbSet">Set a parent PIN</button>`:parent?`<span>Parent mode</span><button class="sm" id="mbLock">Lock (child mode)</button>`:`<span>${esc(S.name||"Explorer")}'s mode</span><button class="sm" id="mbPar">Parent</button>`;
+ $("pinRemember").checked=remembered();
+ $("rewards").innerHTML=S.rewards.map(r=>`<div class="item"><b>${esc(r.t)}</b><div class="row" style="justify-content:space-between"><span class="cost">${esc(r.c)} ★</span><button class="sm ${S.pts>=r.c?"go":""}" data-r="${esc(r.id)}" ${S.pts>=r.c?"":"disabled"}>${S.pts>=r.c?(kid()?"Ask for it":"Get it"):"Need "+(r.c-S.pts)}</button></div></div>`).join("");
  // growth
  const wk={mind:0,body:0,heart:0,home:0,money:0};
  for(let i=0;i<7;i++){const x=addD(now,-i),dd=S.done[key(x)]||[];S.tasks.forEach(t=>{if(dd.includes(t.id))wk[t.area]=(wk[t.area]||0)+ +t.pts})}
@@ -208,7 +218,8 @@ $("ideas").innerHTML=IDEAS.map(i=>`<div><h3>${i[0]}</h3><p>${i[1]}</p></div>`).j
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==b.dataset.v));edit()});
 $("prevD").onclick=()=>{cur=addD(cur,-1);render()};$("nextD").onclick=()=>{cur=addD(cur,1);render()};$("todayD").onclick=()=>{cur=new Date();render()};
 $("moods").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const k=key(cur);S.mood[k]=S.mood[k]==b.dataset.m?undefined:b.dataset.m;if(!S.mood[k])delete S.mood[k];save()};
-$("tasks").onclick=e=>{const ob=e.target.closest("[data-o]");if(ob){const k=key(cur),t=S.tasks.find(x=>x.id==ob.dataset.o);if(!t)return;const o=S.own[k]=S.own[k]||[],j=o.indexOf(t.id),p=+t.pts;
+$("tasks").onclick=e=>{if(kid()&&!isTodayK(key(cur))&&e.target.closest("[data-o],[data-t]")){toast("Only today's tasks can be ticked. Ask Mom or Dad to fix other days.");return}
+ const ob=e.target.closest("[data-o]");if(ob){const k=key(cur),t=S.tasks.find(x=>x.id==ob.dataset.o);if(!t)return;const o=S.own[k]=S.own[k]||[],j=o.indexOf(t.id),p=+t.pts;
  if(j<0){o.push(t.id);S.pts+=p;S.xp+=p;addLog("On my own: "+t.t,p);toast("Nobody had to remind you. That's being responsible.")}else{o.splice(j,1);S.pts-=p;S.xp=Math.max(0,S.xp-p);addLog("Undo on my own: "+t.t,-p)}save();return}
  const b=e.target.closest("[data-t]");if(!b)return;const k=key(cur),t=S.tasks.find(x=>x.id==b.dataset.t);if(!t)return;
  const dn=S.done[k]=S.done[k]||[],i=dn.indexOf(t.id),st=t.kind=="star",p=+t.pts;
@@ -217,12 +228,20 @@ $("tasks").onclick=e=>{const ob=e.target.closest("[data-o]");if(ob){const k=key(
  const wk=weekKey(cur);if(goodDays(cur)>=5&&!S.weekPaid[wk]){S.weekPaid[wk]=1;S.pts+=30;S.xp+=30;addLog("Great week: 5 good days",30);toast("Great week! 5 good days, +30 ★")}
  save()};
 $("usedCalm").onclick=()=>{if(!xpCap("calm",3)){toast("Well done staying calm today.");return}S.xp+=5;addLog("Used my calm steps",5,"XP");toast("You calmed yourself down. That's a big-kid skill.");save()};
-$("rewards").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=S.rewards.find(x=>x.id==b.dataset.r);if(!r||S.pts<r.c)return;S.pts-=r.c;addLog("Reward: "+r.t,-r.c);toast("Enjoy: "+r.t);save()};
+$("rewards").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=S.rewards.find(x=>x.id==b.dataset.r);if(!r||S.pts<r.c)return;S.pts-=r.c;
+ if(kid()){S.req.push({id:uid(),type:"reward",t:r.t,c:+r.c,ts:Date.now()});addLog("Asked for: "+r.t+" (stars held)",-r.c);toast("Asked! Mom or Dad will say yes or not yet.")}
+ else{addLog("Reward: "+r.t,-r.c);toast("Enjoy: "+r.t)}save()};
+function decide(id,ok){if(kid())return;const i=S.req.findIndex(x=>x.id==id);if(i<0)return;const q=S.req[i];S.req.splice(i,1);
+ if(q.type=="reward"){if(ok){addLog("Reward approved: "+q.t,0);toast("Approved: "+q.t)}else{S.pts+=q.c;addLog("Not yet: "+q.t+" (stars back)",q.c);toast("Stars returned")}}
+ if(q.type=="withdraw"){if(ok){const a=Math.min(q.c,S.save);S.save-=a;S.pts+=a;addLog("Took from save jar",a);toast("Moved "+a+" stars")}else{addLog("Save jar: not this time",0);toast("Kept in the save jar")}}
+ save()}
+$("approvals").onclick=e=>{const b=e.target.closest("[data-ok],[data-no]");if(!b)return;decide(b.dataset.ok||b.dataset.no,!!b.dataset.ok)};
+$("pending").onclick=e=>{const b=e.target.closest("[data-cancel]");if(!b)return;const i=S.req.findIndex(x=>x.id==b.dataset.cancel);if(i<0)return;const q=S.req[i];S.req.splice(i,1);if(q.type=="reward"){S.pts+=q.c;addLog("Cancelled: "+q.t,q.c)}save()};
 const amt=id=>Math.max(0,Math.floor(+$(id).value||0));
 $("toSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.pts);if(!a)return;S.pts-=a;S.save+=a;addLog("Moved to save jar",-a);save()};
-$("fromSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.save);if(!a)return;S.save-=a;S.pts+=a;addLog("Took from save jar",a);save()};
+$("fromSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.save);if(!a)return;if(kid()){S.req.push({id:uid(),type:"withdraw",t:"Take "+a+" stars out of the save jar",c:a,ts:Date.now()});addLog("Asked to take "+a+" from save jar",0);toast("Asked Mom or Dad");save();return}S.save-=a;S.pts+=a;addLog("Took from save jar",a);save()};
 $("toGive").onclick=()=>{const a=Math.min(amt("giveAmt"),S.pts);if(!a)return;S.pts-=a;S.give+=a;addLog("Moved to give jar",-a);save()};
-$("useGive").onclick=()=>{if(S.give<100)return;S.give-=100;addLog("Give jar: good deed chosen",0);toast("Plan your good deed together!");save()};
+$("useGive").onclick=()=>{if(S.give<100)return;if(kid()){toast("Choose the good deed with Mom or Dad. They will mark it.");return}S.give-=100;addLog("Give jar: good deed chosen",0);toast("Plan your good deed together!");save()};
 $("saveRef").onclick=()=>{const w=weekKey(new Date()),o={};["r1","r2","r3","r4"].forEach((id,i)=>o["a"+i]=$(id).value);
  if(!Object.values(o).some(x=>x.trim())){toast("Write at least one answer");return}
  const had=S.refl[w];S.refl[w]=o;if(!had)addLog("Sunday talk together",0,"");toast("Saved. Thanks for talking together.");save()};
@@ -245,7 +264,7 @@ $("edRewards").onclick=e=>{const b=e.target.closest("[data-delr]");if(!b)return;
 $("addT").onclick=()=>{S.tasks.push(T("12:00","New task","mind",10,"star"));save();edit()};
 $("addR").onclick=()=>{S.rewards.push({id:uid(),t:"New reward",c:50});save();edit()};
 $("resetAll").onclick=()=>{$("resetAsk").hidden=false};$("resetNo").onclick=()=>{$("resetAsk").hidden=true};
-$("resetYes").onclick=()=>{const keep={pin:S.pin,name:S.name,age:S.age,scrDay:S.scrDay,bed:S.bed,wake:S.wake,scrS:S.scrS,scrW:S.scrW,tasks:S.tasks,rewards:S.rewards};S=Object.assign(DEF(),keep);$("resetAsk").hidden=true;toast("Fresh start");save()};
+$("resetYes").onclick=()=>{const keep={pin:S.pin,pinH:S.pinH,pinSalt:S.pinSalt,name:S.name,age:S.age,scrDay:S.scrDay,bed:S.bed,wake:S.wake,scrS:S.scrS,scrW:S.scrW,tasks:S.tasks,rewards:S.rewards};S=Object.assign(DEF(),keep);$("resetAsk").hidden=true;toast("Fresh start");save()};
 
 // ---------- maths sprint ----------
 const rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -285,14 +304,27 @@ $("saveChess").onclick=()=>{const l=$("cLesson").value.trim();if(!l){toast("Writ
  S.chess.unshift({ts:Date.now(),r:$("cRes").value,card:$("cCard").value,l});S.chess=S.chess.slice(0,100);
  if(xpCap("chess",3)){S.xp+=10;addLog("Chess review",10,"XP")}$("cLesson").value="";toast("Reviewed. That's how chess players get strong.");save()};
 
-// ---------- PIN ----------
-const hash=s=>{let h=5381;for(const c of "gq:"+s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
-let unlocked=false;
-function gate(){const lock=!!S.pin&&!unlocked;$("pinGate").hidden=!lock;$("parentBody").hidden=lock}
-$("pinGate").onsubmit=e=>{e.preventDefault();if(hash($("pinIn").value)==S.pin){unlocked=true;$("pinIn").value="";$("pinErr").textContent="";gate()}else $("pinErr").textContent="Wrong PIN"};
-$("pinSave").onclick=()=>{const v=$("pinSet").value.trim();if(!/^\d{4,8}$/.test(v)){toast("Use 4 to 8 digits");return}S.pin=hash(v);unlocked=true;$("pinSet").value="";toast("PIN set");save()};
-$("pinLock").onclick=()=>{if(!S.pin){toast("Set a PIN first");return}unlocked=false;gate();document.querySelector('[data-v=today]').click()};
+// ---------- PIN and modes ----------
+const oldHash=v=>{let h=5381;for(const c of "gq:"+v)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+async function sha(v,salt){if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}return "x"+oldHash(salt+v)}
+async function checkPin(v){if(S.pinH)return (await sha(v,S.pinSalt||""))==S.pinH;if(S.pin&&oldHash(v)==S.pin){S.pinSalt=uid()+uid();S.pinH=await sha(v,S.pinSalt);delete S.pin;save();return true}return false}
+function remembered(){try{return localStorage.getItem("gq-parent-device")=="1"}catch(e){return false}}
+function setParent(on){parent=on;gate();render();bumpIdle()}
+function lock(){if(!hasPin())return;parent=false;gate();render();if(document.querySelector("#parent.on"))document.querySelector('[data-v=today]').click()}
+function bumpIdle(){clearTimeout(idleT);if(parent&&!remembered())idleT=setTimeout(lock,5*60*1000)}
+["pointerdown","keydown"].forEach(ev=>addEventListener(ev,bumpIdle,{passive:true}));
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!remembered())lock()});
+function gate(){const g=hasPin()&&!parent;$("pinGate").hidden=!g;$("parentBody").hidden=g;if(g)setTimeout(()=>{if(document.querySelector("#parent.on"))$("pinIn").focus()},0)}
+$("pinGate").onsubmit=async e=>{e.preventDefault();const now=Date.now();
+ if(now<pinWaitUntil){$("pinErr").textContent=`Too many tries. Wait ${Math.ceil((pinWaitUntil-now)/1000)} seconds.`;return}
+ if(await checkPin($("pinIn").value)){pinFails=0;$("pinIn").value="";$("pinErr").textContent="";setParent(true)}
+ else{pinFails++;$("pinIn").value="";if(pinFails>=5){pinFails=0;pinWaitUntil=now+60000;$("pinErr").textContent="Too many tries. Wait 60 seconds."}else $("pinErr").textContent="Wrong PIN"}};
+$("pinSave").onclick=async()=>{if(kid())return;const v=$("pinSet").value.trim();if(!/^\d{4,8}$/.test(v)){toast("Use 4 to 8 digits");return}S.pinSalt=uid()+uid();S.pinH=await sha(v,S.pinSalt);delete S.pin;$("pinSet").value="";parent=true;toast("PIN set. Child mode is on whenever parent mode is locked.");save();bumpIdle()};
+$("pinLock").onclick=()=>{if(!hasPin()){toast("Set a PIN first");return}lock()};
+$("pinRemember").onchange=e=>{try{e.target.checked?localStorage.setItem("gq-parent-device","1"):localStorage.removeItem("gq-parent-device")}catch(x){}bumpIdle()};
+$("modeBar").onclick=e=>{if(e.target.closest("#mbLock"))lock();else if(e.target.closest("#mbPar,#mbSet"))$("navParent").click()};
 document.querySelector('[data-v=parent]').addEventListener("click",gate);
+if(remembered())parent=true;
 // ---------- backup ----------
 $("bkCopy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast("Backup copied. Paste it into Notes to keep it.")}catch(e){toast("Couldn't copy on this device")}};
 $("bkLoad").onclick=()=>{try{const o=JSON.parse($("bkIn").value);if(!o||!Array.isArray(o.tasks))throw 0;S=migrate(o);$("bkIn").value="";toast("Backup restored");save()}catch(e){toast("That doesn't look like a backup")}};
@@ -307,7 +339,7 @@ const nice=e=>{const c=(e&&e.code)||"";return c.includes("invalid-credential")||
 $("authForm").onsubmit=async e=>{e.preventDefault();aErr("");try{await store.signIn($("aEmail").value.trim(),$("aPass").value)}catch(x){aErr(nice(x))}};
 $("aUp").onclick=async()=>{aErr("");if(!$("authForm").reportValidity())return;try{await store.signUp($("aEmail").value.trim(),$("aPass").value)}catch(x){aErr(nice(x))}};
 $("aReset").onclick=async()=>{const em=$("aEmail").value.trim();if(!em){aErr("Type your email first.");return}try{await store.reset(em);aErr("Check your email for a reset link.")}catch(x){aErr(nice(x))}};
-$("signOut").onclick=async()=>{await store.signOut();ready=false;S=DEF();unlocked=false;render()};
+$("signOut").onclick=async()=>{await store.signOut();ready=false;S=DEF();parent=remembered();render()};
 render();
 store.start({
  onUser(u){$("auth").hidden=!!u;$("acct").textContent=u?(u.local?"This device only: no sync set up.":"Signed in as "+u.email+". Sign in with the same account on every device."):"";$("signOut").hidden=!u||!!u.local;if(!u){ready=false}},

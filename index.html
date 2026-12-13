@@ -32,7 +32,12 @@ footer.band{padding-bottom:max(20px,env(safe-area-inset-bottom))}
 #auth .err{background:#ffe3e4;color:#17203a;border-radius:12px;padding:8px 12px}
 #install{background:var(--sun);color:#17203a;padding:10px max(4vw,16px);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 #install[hidden]{display:none}
-#pinGate{max-width:360px}
+#pinGate{max-width:380px}
+#modeBar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px max(4vw,16px);font-weight:800;font-size:15px}
+#modeBar.par{background:#17203a;color:#fff}#modeBar.kid{background:var(--card)}#modeBar.off{background:#ffe3e4;color:#17203a}
+.req{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--coral);color:#fff;font-size:13px;margin-inline-start:6px}
+.task .tick[aria-disabled=true]{opacity:.5}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -197,13 +202,14 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
  </div>
 </header>
 
+<div id="modeBar" class="off"></div>
 <nav><div class="wrap" role="tablist">
  <button class="on" data-v="today">Today</button>
  <button data-v="grow">My growth</button>
  <button data-v="practice">Maths & chess</button>
  <button data-v="shop">Jars & rewards</button>
  <button data-v="why">Plan & research</button>
- <button data-v="parent">Parent settings</button>
+ <button data-v="parent" id="navParent">Parent settings</button>
 </div></nav>
 
 <main class="band"><div class="wrap">
@@ -326,6 +332,7 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
   <div class="jar" style="background:#ffb3b5"><b id="jGive">0</b><p>Give jar: at 100, choose a real good deed or donation together.</p>
    <div class="row"><input id="giveAmt" type="number" min="1" value="10" aria-label="Stars to give"><button class="sm" id="toGive">Give</button><button class="sm" id="useGive">Used 100</button></div></div>
  </div>
+ <div id="pending"></div>
  <h2>Rewards</h2>
  <div class="shop" id="rewards"></div>
  <p class="note">Rewards are mostly time together and choices, not things. Screen time isn't sold here: it unlocks after must-dos.</p>
@@ -366,8 +373,9 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 </section>
 
 <section id="parent" class="view">
- <form class="box" id="pinGate" hidden><h2>Parents only</h2><div class="q"><label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></div><button class="go">Open settings</button> <span class="tag" id="pinErr"></span></form>
+ <form class="box" id="pinGate" hidden><h2>Parents only</h2><p class="note" style="margin-top:0">Enter the parent PIN to switch to parent mode.</p><div class="q"><label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></div><button class="go">Open settings</button> <span class="tag" id="pinErr"></span></form>
  <div id="parentBody">
+ <div class="box" id="approvals" style="margin-bottom:20px"></div>
  <div class="grid2">
   <div class="box">
    <h2>Your child</h2>
@@ -418,9 +426,12 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
  </div>
  <div class="grid2" style="margin-top:20px">
   <div class="box">
-   <h2>Parent PIN</h2>
-   <p class="note" style="margin-top:0">Locks this settings tab on his iPad so he can't edit tasks or give himself bonuses.</p>
-   <div class="row"><input id="pinSet" type="password" inputmode="numeric" placeholder="4 digits" style="width:140px" autocomplete="new-password"><button id="pinSave">Set PIN</button><button id="pinLock">Lock now</button></div>
+   <h2>Parent PIN and child mode</h2>
+   <p class="note" style="margin-top:0">With a PIN set, the app starts in child mode: he can tick today's tasks, use maths, chess and feelings, and ask for rewards. Only a parent can change settings, approve rewards, take stars out of the save jar or fix other days.</p>
+   <div class="row"><input id="pinSet" type="password" inputmode="numeric" placeholder="4 to 8 digits" style="width:160px" autocomplete="new-password"><button id="pinSave">Set PIN</button></div>
+   <label class="row" style="gap:8px;margin-top:12px;font-weight:700"><input type="checkbox" id="pinRemember"> This is a parent's device: stay in parent mode</label>
+   <p class="note">Leave it unticked on his iPad. Parent mode then locks again when the app is closed or after 5 minutes without use.</p>
+   <button id="pinLock" style="margin-top:6px">Lock now (child mode)</button>
   </div>
   <div class="box">
    <h2>Account and backup</h2>

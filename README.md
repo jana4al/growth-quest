@@ -4,6 +4,9 @@ A family app for a child's daily routine, rewards and growth: routines earn star
 
 It is a progressive web app: open it in Safari on iPhone or iPad, tap **Share → Add to Home Screen**, and it runs full screen and offline. With Firebase set up, every device signed in to the same family account stays in sync.
 
+## Parent and child mode
+Set a parent PIN in Parent settings to turn on child mode. In child mode the child can tick today's tasks, use maths, chess, feelings and goals, and ask for rewards. Reward requests and save-jar withdrawals wait for a parent's approval (stars are held meanwhile). Settings, bonuses, other days and the give jar need parent mode. Parent mode locks again when the app is closed or after 5 minutes idle, unless the device is marked as a parent's device.
+
 ## Set up sync (once)
 1. In the [Firebase console](https://console.firebase.google.com) create a project.
 2. Authentication → Sign-in method → enable **Email/Password**.
