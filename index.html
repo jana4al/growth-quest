@@ -122,12 +122,14 @@ label{font-weight:800}
 .log li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .log .p{font-weight:800;white-space:nowrap}.log .p.neg{color:var(--coral)}
 .q{margin-bottom:12px}.q label{display:block;margin-bottom:4px}
-.ed{display:grid;grid-template-columns:96px minmax(0,1fr) 104px 104px 70px 120px 64px 44px;gap:6px;align-items:center;margin-bottom:8px}
+.ed{display:grid;grid-template-columns:132px minmax(0,1fr) 100px 104px 64px 240px 64px 44px;gap:6px;align-items:center;margin-bottom:8px}
 .ed.r{grid-template-columns:minmax(0,1fr) 90px 44px}
 .ed button{padding:0;width:44px}
 .ed .mk{display:flex;align-items:center;gap:4px;font-size:13px}
 .edh{font-size:13px;color:var(--mute);font-weight:800}
-@media(max-width:860px){.ed{grid-template-columns:1fr 1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}.ed .wide{grid-column:1/-1}.ed.r{grid-template-columns:minmax(0,1fr) 90px 44px;border:0}.edh{display:none}}
+.dw{display:flex;gap:3px}.dw button{flex:1 1 0;min-width:0;min-height:40px;padding:0;border-radius:10px;font-size:14px}
+.dw button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#fff}
+@media(max-width:860px){.ed{grid-template-columns:1fr 1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}.ed .wide,.ed .dw{grid-column:1/-1}.ed.r{grid-template-columns:minmax(0,1fr) 90px 44px;border:0}.edh{display:none}}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .note{font-size:13px;color:var(--mute)}
 .grad{background:#8fd3c7;color:#17203a;border-radius:14px;padding:10px 14px;margin-bottom:10px}
@@ -413,7 +415,7 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
  </div>
  <div class="box" style="margin-top:20px">
   <h2>Schedule</h2>
-  <p class="note">Type: ★ routine earns stars (chores, self-care, homework). Growth earns XP only (reading, practice, play, kindness). Must-do: needed before screens.</p>
+  <p class="note">Type: ★ routine earns stars (chores, self-care, homework). Growth earns XP only (reading, practice, play, kindness). Must-do: needed before screens. Tap the day letters to choose which days a task appears.</p>
   <div class="ed edh"><span>Time</span><span>Task</span><span>Area</span><span>Type</span><span>Points</span><span>Days</span><span>Must-do</span><span></span></div>
   <div id="edTasks"></div>
   <div class="row"><button id="addT">Add task</button></div>

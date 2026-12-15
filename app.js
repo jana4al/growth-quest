@@ -21,33 +21,67 @@ const VOICES=[
 const PRAISE=["You did it even though it was boring. That's discipline.","You kept your promise to yourself.","Done. That's how habits get built.","You stuck with it. Nice effort.","Step by step. That's how it's done."];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const T=(time,t,area,pts,kind,days="all",must=false)=>({id:uid(),time,t,area,pts,kind,days,must});
+// days: "all", "school" (Mon-Fri), "weekend", or "w:1,3,5" (0 = Sunday ... 6 = Saturday)
+const MWF="w:1,3,5",TTSS="w:0,2,4,6",SCHOOLNIGHT="w:0,1,2,3,4";
 const TASKS=()=>[
- T("06:45","Wake up and make my bed","home",5,"star","all",true),
- T("06:55","Brush teeth, wash, get dressed","body",5,"star","all",true),
- T("07:10","Breakfast with family, no screens","heart",5,"star"),
+ // mornings: English class Mon, Wed, Fri at 7:00, so up 15 minutes earlier
+ T("06:45","Wake up and make my bed","home",5,"star",MWF,true),
+ T("06:50","Brush teeth, wash, get dressed","body",5,"star",MWF,true),
+ T("07:00","English grammar class: ready on time","mind",10,"star",MWF,true),
+ T("07:40","Breakfast with family, no screens","heart",5,"star",MWF),
+ T("07:00","Wake up and make my bed","home",5,"star",TTSS,true),
+ T("07:10","Brush teeth, wash, get dressed","body",5,"star",TTSS,true),
+ T("07:25","Breakfast with family, no screens","heart",5,"star",TTSS),
+ // after school (school 8 to 4)
  T("16:15","Snack and free play, my choice","body",5,"grow","school"),
- T("16:45","Homework, then tell 3 things I learned without looking","mind",15,"star","school",true),
- T("17:30","Play outside: run, bike, ball games, 60 min","body",10,"grow"),
- T("18:30","Maths sprint, 10 min","mind",10,"grow"),
- T("18:45","Chess: 3 puzzles with the thinking card","mind",10,"grow"),
- T("19:00","Set or clear the table","home",10,"star","all",true),
- T("19:30","One kind act","heart",5,"grow"),
- T("19:45","Bath, brush teeth, pyjamas","body",10,"star","all",true),
- T("20:00","Pack school bag and clothes for tomorrow","home",5,"star","school"),
- T("20:05","Read in bed, my choice","mind",10,"grow"),
- T("20:30","Share 3 good things from today","heart",5,"grow"),
- T("20:40","Lights out","body",5,"star"),
+ T("16:30","Homework, then tell 3 things I learned without looking","mind",15,"star","school",true),
+ // Monday
+ T("17:15","Play outside: run, bike, ball games","body",10,"grow","w:1"),
+ T("18:00","Math Pentathlon class","mind",15,"grow","w:1"),
+ // Tuesday: no classes
+ T("17:15","Play outside: run, bike, ball games, 60 min","body",10,"grow","w:2"),
+ T("18:15","English grammar revision: quiz myself on Monday's lesson, 15 min","mind",10,"star","w:2"),
+ T("18:30","Maths sprint, 10 min","mind",10,"grow","w:2"),
+ T("18:45","Chess: 3 puzzles with the thinking card","mind",10,"grow","w:2"),
+ // Wednesday
+ T("17:00","Chess class","mind",15,"grow","w:3"),
+ T("17:30","Play outside: run, bike, ball games","body",10,"grow","w:3"),
+ T("18:30","Maths sprint, 10 min","mind",10,"grow","w:3"),
+ T("18:45","Chess review: write one thing I learned in class","mind",5,"grow","w:3"),
+ // Thursday
+ T("17:00","Chess class","mind",15,"grow","w:4"),
+ T("17:30","Play outside: run, bike, ball games","body",10,"grow","w:4"),
+ T("18:15","Maths homework","mind",15,"star","w:4",true),
+ T("18:45","English grammar revision: quiz myself on Wednesday's lesson, 15 min","mind",10,"star","w:4"),
+ // Friday
+ T("17:00","Play outside: run, bike, ball games, 60 min","body",10,"grow","w:5"),
+ T("18:30","Maths sprint, 10 min","mind",10,"grow","w:5"),
+ T("18:45","Chess: 3 puzzles with the thinking card","mind",10,"grow","w:5"),
+ // weekend
  T("10:00","Help cook a meal","home",15,"star","weekend"),
  T("11:00","Learn something new: project, museum or nature","mind",15,"grow","weekend"),
  T("15:00","Slow chess game with Mom or Dad, then review","mind",15,"grow","weekend"),
- T("16:00","Call or visit a grandparent","heart",10,"grow","weekend")];
+ T("16:00","Call or visit a grandparent","heart",10,"grow","weekend"),
+ T("17:00","Play outside: park, bike or sport, 60 min","body",10,"grow","weekend"),
+ T("18:30","Maths sprint, 10 min","mind",10,"grow","weekend"),
+ // every evening
+ T("19:00","Set or clear the table","home",10,"star","all",true),
+ T("19:30","One kind act","heart",5,"grow"),
+ T("19:45","Bath, brush teeth, pyjamas","body",10,"star","all",true),
+ T("20:00","Pack school bag and clothes for tomorrow","home",5,"star",SCHOOLNIGHT),
+ T("20:05","Read in bed, my choice","mind",10,"grow"),
+ T("20:30","Share 3 good things from today","heart",5,"grow"),
+ T("20:40","Lights out","body",5,"star")];
 const REWARDS=()=>[{id:uid(),t:"Pick tonight's dinner",c:50},{id:uid(),t:"Board game night, my pick",c:60},{id:uid(),t:"Stay at the park 30 min longer",c:60},
  {id:uid(),t:"Library or bookshop trip",c:100},{id:uid(),t:"New puzzle or chess book",c:150},{id:uid(),t:"Friend over to play",c:150},{id:uid(),t:"Day out with Mom or Dad",c:250},{id:uid(),t:"Big Lego or puzzle set fund",c:600}];
-const DEF=()=>({v:3,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,xp:0,
+const DEF=()=>({v:4,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,xp:0,
  tasks:TASKS(),rewards:REWARDS(),done:{},own:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],xpDay:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)<3){const n=DEF();n.name=o.name&&o.name!="Champion"?o.name:"";["pts","save","give","notes","refl","goals","mood","log","intWeek","weekPaid"].forEach(f=>{if(o[f]!=null)n[f]=o[f]});n.xp=o.xp??o.earned??0;return n}
+ if((o.v||1)<4){const n=Object.assign(DEF(),o),old=(o.tasks||[]).slice(),fresh=TASKS();
+  const td=new Date().getDay();fresh.slice().sort((x,y)=>dayset(y.days).includes(td)-dayset(x.days).includes(td)).forEach(t=>{const k=old.findIndex(x=>x.t==t.t);if(k>=0){t.id=old[k].id;old.splice(k,1)}});
+  n.tasks=fresh;n.wake="06:45";n.v=4;return n}
  return Object.assign(DEF(),o);
 }
 
@@ -63,7 +97,9 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const monday=d=>addD(d,-((d.getDay()+6)%7));
 const weekKey=d=>key(monday(d));
 const isWk=d=>d.getDay()==0||d.getDay()==6;
-const onDay=(t,d)=>t.days=="all"||(t.days=="school"&&!isWk(d))||(t.days=="weekend"&&isWk(d));
+const dayset=v=>v=="all"?[0,1,2,3,4,5,6]:v=="school"?[1,2,3,4,5]:v=="weekend"?[0,6]:String(v||"").startsWith("w:")?String(v).slice(2).split(",").filter(x=>x!=="").map(Number):[0,1,2,3,4,5,6];
+const onDay=(t,d)=>dayset(t.days).includes(d.getDay());
+const DAYL=[[1,"M","Monday"],[2,"T","Tuesday"],[3,"W","Wednesday"],[4,"T","Thursday"],[5,"F","Friday"],[6,"S","Saturday"],[0,"S","Sunday"]];
 const dayTasks=d=>S.tasks.filter(t=>onDay(t,d)).sort((a,b)=>a.time.localeCompare(b.time));
 const toast=m=>{const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2600)};
 const nm=()=>S.name||"Your";
@@ -164,7 +200,7 @@ function render(){
 function edit(){
  const f=document.activeElement;if(f&&f.closest&&(f.closest("#edTasks")||f.closest("#edRewards")))return;
  const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${k==v?" selected":""}>${l}</option>`).join("");
- $("edTasks").innerHTML=S.tasks.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(t=>`<div class="ed" data-id="${esc(t.id)}"><input type="time" data-f="time" value="${esc(t.time)}" aria-label="Time"><input class="wide" data-f="t" value="${esc(t.t)}" aria-label="Task"><select data-f="area" aria-label="Area">${opt(Object.fromEntries(Object.entries(AREAS).map(([k,a])=>[k,a[0]])),t.area)}</select><select data-f="kind" aria-label="Type">${opt({star:"★ Routine",grow:"Growth"},t.kind)}</select><input type="number" data-f="pts" value="${esc(t.pts)}" aria-label="Points"><select data-f="days" aria-label="Days">${opt({all:"Every day",school:"School days",weekend:"Weekend"},t.days)}</select><label class="mk"><input type="checkbox" data-f="must" ${t.must?"checked":""} aria-label="Must-do"> must</label><button data-del="${esc(t.id)}" aria-label="Delete task">✕</button></div>`).join("");
+ $("edTasks").innerHTML=S.tasks.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(t=>`<div class="ed" data-id="${esc(t.id)}"><input type="time" data-f="time" value="${esc(t.time)}" aria-label="Time"><input class="wide" data-f="t" value="${esc(t.t)}" aria-label="Task"><select data-f="area" aria-label="Area">${opt(Object.fromEntries(Object.entries(AREAS).map(([k,a])=>[k,a[0]])),t.area)}</select><select data-f="kind" aria-label="Type">${opt({star:"★ Routine",grow:"Growth"},t.kind)}</select><input type="number" data-f="pts" value="${esc(t.pts)}" aria-label="Points"><div class="dw" role="group" aria-label="Days">${DAYL.map(([n,l,f])=>`<button type="button" data-dw="${n}" aria-pressed="${dayset(t.days).includes(n)}" aria-label="${f}">${l}</button>`).join("")}</div><label class="mk"><input type="checkbox" data-f="must" ${t.must?"checked":""} aria-label="Must-do"> must</label><button data-del="${esc(t.id)}" aria-label="Delete task">✕</button></div>`).join("");
  $("edRewards").innerHTML=S.rewards.map(r=>`<div class="ed r" data-rid="${esc(r.id)}"><input data-f="t" value="${esc(r.t)}" aria-label="Reward"><input type="number" data-f="c" value="${esc(r.c)}" aria-label="Cost"><button data-delr="${esc(r.id)}" aria-label="Delete reward">✕</button></div>`).join("");
 }
 
@@ -261,6 +297,9 @@ const onEd=e=>{const el=e.target,row=el.closest("[data-id],[data-rid]");if(!row|
 $("edTasks").addEventListener("change",onEd);$("edRewards").addEventListener("change",onEd);
 $("edTasks").onclick=e=>{const b=e.target.closest("[data-del]");if(!b)return;S.tasks=S.tasks.filter(t=>t.id!=b.dataset.del);save()};
 $("edRewards").onclick=e=>{const b=e.target.closest("[data-delr]");if(!b)return;S.rewards=S.rewards.filter(r=>r.id!=b.dataset.delr);save()};
+$("edTasks").addEventListener("click",e=>{const b=e.target.closest("[data-dw]");if(!b)return;const row=b.closest("[data-id]"),t=S.tasks.find(x=>x.id==row.dataset.id);if(!t)return;
+ const set=new Set(dayset(t.days)),n=+b.dataset.dw;set.has(n)?set.delete(n):set.add(n);if(!set.size){toast("A task needs at least one day");return}
+ const a=[...set].sort();t.days=a.length==7?"all":a.join()=="1,2,3,4,5"?"school":a.join()=="0,6"?"weekend":"w:"+a.join();b.setAttribute("aria-pressed",set.has(n));save()});
 $("addT").onclick=()=>{S.tasks.push(T("12:00","New task","mind",10,"star"));save();edit()};
 $("addR").onclick=()=>{S.rewards.push({id:uid(),t:"New reward",c:50});save();edit()};
 $("resetAll").onclick=()=>{$("resetAsk").hidden=false};$("resetNo").onclick=()=>{$("resetAsk").hidden=true};
