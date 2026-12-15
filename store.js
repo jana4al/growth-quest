@@ -33,6 +33,11 @@ export async function start({onUser, onState, onError}) {
   });
 }
 
+// Progress saved on this device before sync was set up (used once, to start the family account).
+export function localData() {
+  try { return JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { return null; }
+}
+
 export function save(state) {
   if (!cloud) { localStorage.setItem(LS, JSON.stringify(state)); return Promise.resolve(); }
   if (!ref) return Promise.reject(new Error("Not signed in"));

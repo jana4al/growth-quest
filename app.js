@@ -387,7 +387,7 @@ store.start({
  onState(data,meta){
   if(timer)return;
   if(data){S=migrate(data);ready=true}
-  else if(!meta||!meta.fromCache){S=DEF();ready=true;save();return}
+  else if(!meta||!meta.fromCache){const l=store.cloud?store.localData():null;S=l&&Array.isArray(l.tasks)?migrate(l):DEF();ready=true;save();if(l)toast("Brought over the progress saved on this device");return}
   $("saveState").textContent=meta&&meta.hasPendingWrites?"Saved on this device. Will sync when online.":store.cloud?"Synced.":"Saved on this device.";
   gate();render()},
  onError(m){$("saveState").textContent="Sync problem: "+m}
