@@ -1,7 +1,7 @@
 import * as store from "./store.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
-const MOODS=[["great","Great","#8fd3c7"],["good","Good","#a9c6ff"],["okay","Okay","#ffe08a"],["low","Low","#c9c3ff"],["upset","Upset","#ffb3b5"]];
+const MOODS=[["great","Great","#8fd3c7","😄"],["good","Good","#a9c6ff","🙂"],["okay","Okay","#ffe08a","😐"],["low","Low","#c9c3ff","😔"],["upset","Upset","#ffb3b5","😢"]];
 const LEVELS=[["Seed",0],["Sprout",200],["Explorer",500],["Builder",1000],["Trailblazer",1800],["Leader",3000],["Mentor",4500]];
 const VOICES=[
  ["Coach","Champions train on ordinary days. Pick one thing today and do it a little better than last time."],
@@ -150,7 +150,7 @@ function render(){
  $("notes").hidden=!recent.length;
  $("notes").innerHTML=`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}</p>`).join("");
  const md=S.mood[k];
- $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" style="--c:${m[2]}" aria-pressed="${md==m[0]}"><i></i>${m[1]}</button>`).join("");
+ $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" aria-pressed="${md==m[0]}"><i aria-hidden="true">${m[3]}</i>${m[1]}</button>`).join("");
  $("moodNote").textContent=md=="low"||md=="upset"?"Thanks for telling. Try the calm steps below, then talk with Mom or Dad.":"All feelings are OK. Naming them helps you handle them.";
  const [mdn,mall]=mustDone(d),open=mdn>=mall,big=d.getDay()==+S.scrDay,mins=big?S.scrW:S.scrS;
  $("screens").className="screens"+(open?" open":"");
@@ -178,7 +178,7 @@ function render(){
  wk.money=S.log.filter(l=>now-l.ts<7*864e5&&/save jar|give jar/i.test(l.t)&&l.p<0).reduce((a,l)=>a-l.p,0);
  const mx=Math.max(20,...Object.values(wk));
  $("areas").innerHTML=Object.entries(AREAS).map(([k2,a])=>`<div class="bar3" style="--c:${a[1]}"><span>${a[0]}</span><div class="bar"><i style="width:${wk[k2]/mx*100}%"></i></div><b>${wk[k2]}</b></div>`).join("");
- $("moodWeek").innerHTML=Array.from({length:7},(_,i)=>{const x=addD(monday(now),i),m=MOODS.find(z=>z[0]==S.mood[key(x)]);return `<div style="${m?"--c:"+m[2]:""}"><i></i>${x.toLocaleDateString(undefined,{weekday:"short"})}<br>${m?m[1]:"–"}</div>`}).join("");
+ $("moodWeek").innerHTML=Array.from({length:7},(_,i)=>{const x=addD(monday(now),i),m=MOODS.find(z=>z[0]==S.mood[key(x)]);return `<div><i aria-hidden="true">${m?m[3]:""}</i>${x.toLocaleDateString(undefined,{weekday:"short"})}<br>${m?m[1]:"–"}</div>`}).join("");
  $("levels").innerHTML=LEVELS.map((l,i)=>`<div class="bar3" style="--c:${i<=level()?"var(--coral)":"var(--line)"}"><span>${l[0]}</span><div class="bar"><i style="width:${Math.min(100,S.xp/Math.max(1,l[1])*100)}%"></i></div><b>${l[1]}</b></div>`).join("");
  $("log").innerHTML=S.log.map(l=>`<li><span>${esc(l.t)}<br><span class="tag">${new Date(l.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="p ${l.p<0?"neg":""}">${l.p>0?"+":""}${esc(l.p)} ${esc(l.u||"★")}</span></li>`).join("")||`<li class="note">Stars, XP and notes show here.</li>`;
  const wkk=weekKey(now),r=S.refl[wkk]||{},g=S.goals[wkk]||{};
