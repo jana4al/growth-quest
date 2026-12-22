@@ -174,6 +174,7 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 .steps b{color:var(--coral)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-size:13px;color:var(--mute);font-weight:800}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.task.wait .tick{background:var(--sun);border-color:var(--sun);color:#17203a}.tag.hold{display:block;font-weight:800}
 [hidden]{display:none!important}
 /* his view has no parent pages; with accounts there is no PIN */
 #modeBar[hidden]{display:none!important}
@@ -242,7 +243,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
  <div class="prog"><i id="dayBar" style="width:0"></i></div>
  <p class="tag" id="ownLine" style="margin:-8px 0 12px"></p>
  <ul class="tasks" id="tasks"></ul>
- <p class="note">Miss one and it can still be a good day. Good days move you up the mountain; 5 in a week is a great week (+10 ★).</p>
+ <p class="note">Tick a task, then Mom or Dad says yes and the stars arrive. Miss one and it can still be a good day. Good days move you up the mountain; 5 in a week is a great week (+10 ★).</p>
  <div class="top2">
   <div class="panel"><b>How are you feeling?</b>
    <div class="moods" id="moods"></div>

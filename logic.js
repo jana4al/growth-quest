@@ -1,4 +1,6 @@
 // Data and rules. State is rebuilt from a list of events, so devices never overwrite each other.
+// a child's tick that reaches the server after this waits for a parent; earlier ones keep their stars
+export const APPROVAL_FROM=Date.parse("2026-12-22T03:11:38Z");
 export const OWN=1; // extra star for a routine a parent confirms was done without reminders
 const uid=()=>Math.random().toString(36).slice(2,9);
 const T=(time,t,area,pts,kind,days="all",must=false)=>({id:uid(),time,t,area,pts,kind,days,must});
@@ -49,7 +51,7 @@ const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
 const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,good:{},
- tasks:TASKS(),rewards:REWARDS(),done:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],xpDay:{}});
+ tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],xpDay:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)>=5)return Object.assign(DEF(),o);
@@ -71,6 +73,9 @@ const bad=k=>typeof k!="string"||!/^\d{4}-\d\d-\d\d$/.test(k);
 function confirmOwn(S,day,t,ts){put(S.ownAsk,day,list(S.ownAsk,day).filter(x=>x!=t.id));
  if(!list(S.own,day).includes(t.id)){put(S.own,day,[...list(S.own,day),t.id]);S.pts+=OWN;addLog(S,ts,"On my own: "+t.t,OWN)}}
 
+function finish(S,day,t,ts){if(list(S.done,day).includes(t.id))return;const v=t.kind=="star"?num(t.pts):0;
+ put(S.done,day,[...list(S.done,day),t.id]);S.pts+=v;addLog(S,ts,t.t,v);updateGood(S,new Date(day+"T12:00"),ts)}
+
 // e = {id, role:"parent"|"child", type, payload, ts, at}. "at" is when the server got it.
 export function apply(S,e){
  const p=e.payload||{},ts=e.ts,child=e.role=="child",find=(a,id)=>a.find(x=>x.id==id);
@@ -83,12 +88,19 @@ export function apply(S,e){
  case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","pin","pinH","pinSalt"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
  case "config":["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
  case "tick":{const t=find(S.tasks,p.task);if(!t||stale(p.day))break;
-  const dn=list(S.done,p.day),has=dn.includes(t.id),v=t.kind=="star"?num(t.pts):0,mine=list(S.own,p.day).includes(t.id);
-  if(p.on&&!has){put(S.done,p.day,[...dn,t.id]);S.pts+=v;addLog(S,ts,t.t,v)}
-  else if(!p.on&&has){const back=v+(mine?OWN:0);if(S.pts<back)break;S.pts-=back;addLog(S,ts,"Undo: "+t.t,-back);
-   put(S.done,p.day,dn.filter(x=>x!=t.id));put(S.own,p.day,list(S.own,p.day).filter(x=>x!=t.id));put(S.ownAsk,p.day,list(S.ownAsk,p.day).filter(x=>x!=t.id))}
-  updateGood(S,new Date(p.day+"T12:00"),ts);break}
- case "claim":{const t=find(S.tasks,p.task);if(!t||t.kind!="star"||stale(p.day)||!list(S.done,p.day).includes(t.id)||list(S.own,p.day).includes(t.id))break;
+  const has=list(S.done,p.day).includes(t.id),wait=list(S.pending,p.day).includes(t.id),drop=m=>put(m,p.day,list(m,p.day).filter(x=>x!=t.id));
+  if(child&&(e.at||ts)>=APPROVAL_FROM){          // he can ask, or take the ask back, but not change what was approved
+   if(has)break;if(p.on&&!wait)put(S.pending,p.day,[...list(S.pending,p.day),t.id]);else if(!p.on){drop(S.pending);drop(S.ownAsk)}break}
+  if(p.on&&!has){drop(S.pending);finish(S,p.day,t,ts)}
+  else if(!p.on){drop(S.pending);if(!has){drop(S.ownAsk);break}
+   const mine=list(S.own,p.day).includes(t.id),back=(t.kind=="star"?num(t.pts):0)+(mine?OWN:0);if(S.pts<back)break;S.pts-=back;addLog(S,ts,"Undo: "+t.t,-back);
+   drop(S.done);drop(S.own);drop(S.ownAsk);updateGood(S,new Date(p.day+"T12:00"),ts)}
+  break}
+ case "approve":{if(bad(p.day)||!list(S.pending,p.day).includes(p.task))break;const t=find(S.tasks,p.task);
+  put(S.pending,p.day,list(S.pending,p.day).filter(x=>x!=p.task));
+  if(p.yes&&t){finish(S,p.day,t,ts);if(p.own&&t.kind=="star")confirmOwn(S,p.day,t,ts)}else if(t)addLog(S,ts,"Not yet: "+t.t,0);
+  put(S.ownAsk,p.day,list(S.ownAsk,p.day).filter(x=>x!=p.task));break}
+ case "claim":{const t=find(S.tasks,p.task);if(!t||t.kind!="star"||stale(p.day)||![...list(S.done,p.day),...list(S.pending,p.day)].includes(t.id)||list(S.own,p.day).includes(t.id))break;
   const rest=list(S.ownAsk,p.day).filter(x=>x!=t.id);put(S.ownAsk,p.day,p.on?[...rest,t.id]:rest);break}
  case "confirm":{const t=find(S.tasks,p.task);if(bad(p.day))break;
   if(p.yes&&t){if(list(S.done,p.day).includes(t.id))confirmOwn(S,p.day,t,ts)}

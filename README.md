@@ -1,6 +1,6 @@
 # Growth Quest
 
-A family app for a child's daily routine, rewards and growth: a short daily list, stars for routines (+1 when a parent confirms it was done without a reminder), levels based on good days (about a year to the top), plus a maths sprint, a chess thinking card, calm-down steps, three jars (spend, save, give) and the research behind each feature.
+A family app for a child's daily routine, rewards and growth: a short daily list, stars for routines once a parent approves the tick (+1 if done without a reminder), levels based on good days (about a year to the top), plus a maths sprint, a chess thinking card, calm-down steps, three jars (spend, save, give) and the research behind each feature.
 
 Open it in Safari on iPhone or iPad, tap **Share → Add to Home Screen**. It runs full screen and offline.
 

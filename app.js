@@ -78,22 +78,26 @@ function render(){
  $("screens").innerHTML=open?`<b>${big?"Screen day: "+esc(mins)+" min unlocked":"Up to "+esc(mins)+" min if needed"}</b><span>Must-dos finished. Enjoy, and screens off by ${esc(fmt12(minus60(S.bed)))}.</span>`:`<b>Screens: ${mdn} of ${mall} must-dos done</b><span>First the must-dos, then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`;
  $("dayTitle").textContent=isToday?"Today":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
  const doneT=ts.filter(t=>dn.includes(t.id));
- const need=Math.ceil(ts.length*.8);$("dayDone").textContent=`${doneT.length} of ${ts.length} done`;
+ const need=Math.ceil(ts.length*.8);const nWait=ts.filter(t=>(S.pending[k]||[]).includes(t.id)).length;$("dayDone").textContent=`${doneT.length} of ${ts.length} done`+(nWait?`, ${nWait} waiting`:"");
  $("dayPts").textContent=S.good[k]?"Good day ✓":ts.length?`${Math.max(0,need-doneT.length)} more for a good day`:"";
  $("dayBar").style.width=(ts.length?doneT.length/ts.length*100:0)+"%";
  $("nextD").disabled=isToday;
  $("ownLine").textContent=od?`On my own this week: ${ow} of ${od} routines without a reminder.`:"Did a routine without a reminder? Tap \"I did it myself\" for a bonus star.";
  const asked=S.ownAsk[k]||[];let grp="";
- $("tasks").innerHTML=ts.map(t=>{const on=dn.includes(t.id),a=AREAS[t.area]||AREAS.mind,st=t.kind=="star",mine=ow2.includes(t.id),wait=asked.includes(t.id);
+ $("tasks").innerHTML=ts.map(t=>{const ok=dn.includes(t.id),pend=(S.pending[k]||[]).includes(t.id),on=ok||pend,a=AREAS[t.area]||AREAS.mind,st=t.kind=="star",mine=ow2.includes(t.id),wait=asked.includes(t.id);
   const g=t.time<"12:00"?"Morning":t.time<"18:30"?(isWk(d)?"Afternoon":"After school"):"Evening",head=g!=grp?`<li class="grp">${g}</li>`:"";grp=g;
-  const chip=on&&st?`<br><button class="own${mine?" on":""}" data-o="${esc(t.id)}" aria-pressed="${mine||wait}">${mine?"✓ On my own +"+OWN:wait?"Waiting for Mom or Dad":"I did it myself +"+OWN}</button>`:"";
-  return head+`<li class="task${on?" done":""}" style="--c:${a[1]}"><time>${esc(fmt12(t.time).slice(0,-3))}<small>${fmt12(t.time).slice(-2)}</small></time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${on?"✓":""}</button><div><div class="tx">${esc(t.t)}</div>${t.sub?`<div class="tag">${esc(t.sub)}</div>`:""}${t.must?'<span class="must">must-do</span>':""}${chip}</div><span class="pt star">${st?"+"+esc(t.pts)+" ★":""}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
+  const hold=pend?`<span class="tag hold">Waiting for Mom or Dad</span>`:"";const chip=on&&st?`<br><button class="own${mine?" on":""}" data-o="${esc(t.id)}" aria-pressed="${mine||wait}">${mine?"✓ On my own +"+OWN:wait?"✓ I did it myself":"I did it myself +"+OWN}</button>`:"";
+  return head+`<li class="task${ok?" done":pend?" wait":""}" style="--c:${a[1]}"><time>${esc(fmt12(t.time).slice(0,-3))}<small>${fmt12(t.time).slice(-2)}</small></time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${ok?"✓":pend?"⏳":""}</button><div><div class="tx">${esc(t.t)}</div>${t.sub?`<div class="tag">${esc(t.sub)}</div>`:""}${t.must?'<span class="must">must-do</span>':""}${hold}${chip}</div><span class="pt star">${st?"+"+esc(t.pts)+" ★":""}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
  // jars
  $("jSpend").textContent=S.pts;$("jSave").textContent=S.save;$("jGive").textContent=S.give;$("useGive").disabled=S.give<100;
  $("pending").innerHTML=S.req.length?`<h2>Waiting for Mom or Dad</h2>`+S.req.map(q=>`<div class="req"><span>${esc(q.t)}${q.type=="reward"?" · "+esc(q.c)+" ★ held":""}</span>${q.type=="reward"?`<button class="sm" data-cancel="${esc(q.id)}">Cancel</button>`:""}</div>`).join(""):"";
- const claims=Object.entries(S.ownAsk).flatMap(([day,ids])=>ids.map(id=>({day,id,t:S.tasks.find(x=>x.id==id)}))).filter(c=>c.t);
- $("approvals").innerHTML=`<h2>Waiting for you</h2>`+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${new Date(c.day+"T12:00").toLocaleDateString(undefined,{weekday:"long"})} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No</button></span></div>`).join("")+(S.req.length?S.req.map(q=>`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-no="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length?"":`<p class="note" style="margin:0">Nothing waiting. Reward requests, save-jar requests and \"I did it myself\" claims show here.</p>`);
- $("navParent").innerHTML="Parent settings"+(S.req.length+claims.length?`<span class="badge">${S.req.length+claims.length}</span>`:"");
+ const rows=m=>Object.entries(m).flatMap(([day,ids])=>ids.map(id=>({day,id,t:S.tasks.find(x=>x.id==id)}))).filter(c=>c.t);
+ const ticks=rows(S.pending),claims=rows(S.ownAsk).filter(c=>!(S.pending[c.day]||[]).includes(c.id));
+ const dayName=day=>new Date(day+"T12:00").toLocaleDateString(undefined,{weekday:"long"});
+ const tickRows=ticks.map(c=>{const st=c.t.kind=="star",self=st&&(S.ownAsk[c.day]||[]).includes(c.id),btn=(txt,a,cls="")=>`<button class="sm ${cls}" data-ap="${esc(c.id)}" data-day="${c.day}" ${a}>${txt}</button>`;
+  return `<div class="req"><span><b>${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)}${self?" · says: did it without a reminder":""}</span></span><span class="row">${self?btn("Yes, by himself +"+(+c.t.pts+OWN),'data-yes="1" data-self="1"',"go")+btn("Yes, reminded +"+esc(c.t.pts),'data-yes="1"'):btn(st?"Yes +"+esc(c.t.pts):"Yes",'data-yes="1"',"go")}${btn("Not yet","")}</span></div>`}).join("")+(ticks.length>1?`<div class="row" style="margin:6px 0"><button class="go" data-all>Yes to all (${ticks.length})</button></div>`:"");
+ $("approvals").innerHTML=`<h2>Waiting for you</h2>`+tickRows+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No</button></span></div>`).join("")+(S.req.length?S.req.map(q=>`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-no="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length||ticks.length?"":`<p class="note" style="margin:0">Nothing waiting. Ticked tasks, reward requests and save-jar requests show here.</p>`);
+ $("navParent").innerHTML="Parent settings"+(S.req.length+claims.length+ticks.length?`<span class="badge">${S.req.length+claims.length+ticks.length}</span>`:"");
  const mb=$("modeBar");mb.hidden=role!="local";mb.className=!hasPin()?"off":parent?"par":"kid";
  mb.innerHTML=!hasPin()?`<span>Child mode is off: anyone can change everything.</span><button class="sm" id="mbSet">Set a parent PIN</button>`:parent?`<span>Parent mode</span><button class="sm" id="mbLock">Lock (child mode)</button>`:`<span>${esc(S.name||"Explorer")}'s mode</span><button class="sm" id="mbPar">Parent</button>`;
  $("pinRemember").checked=remembered();
@@ -191,14 +195,18 @@ $("tasks").onclick=e=>{if(kid()&&!isTodayK(key(cur))&&e.target.closest("[data-o]
   else if(mine){if(S.pts<OWN)return used();dispatch("confirm",{day:k,task:t.id,remove:true})}
   else{dispatch("confirm",{day:k,task:t.id,yes:true});toast("Nobody had to remind you. That's being responsible.")}
   return}
- const on=!(S.done[k]||[]).includes(t.id);
- if(!on&&S.pts<(t.kind=="star"?+t.pts:0)+(mine?OWN:0))return used();
+ const done=(S.done[k]||[]).includes(t.id),pend=(S.pending[k]||[]).includes(t.id);
+ if(kid()){if(done){toast("Mom or Dad already said yes to this one.");return}
+  if(!pend)toast("Done! Waiting for Mom or Dad to say yes.");dispatch("tick",{day:k,task:t.id,on:!pend});return}
+ const on=!done;if(!on&&S.pts<(t.kind=="star"?+t.pts:0)+(mine?OWN:0))return used();
  if(on)toast(PRAISE[Math.floor(Math.random()*PRAISE.length)]);
  dispatch("tick",{day:k,task:t.id,on})};
 $("usedCalm").onclick=()=>{toast("You calmed yourself down. That's a big-kid skill.");dispatch("calm")};
 $("rewards").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=S.rewards.find(x=>x.id==b.dataset.r);if(!r||S.pts<r.c)return;
  if(kid()){dispatch("ask_reward",{reward:r.id});toast("Asked! Mom or Dad will say yes or not yet.")}else{dispatch("buy",{reward:r.id});toast("Enjoy: "+r.t)}};
-$("approvals").onclick=e=>{if(kid())return;const o=e.target.closest("[data-own]");if(o){dispatch("confirm",{day:o.dataset.day,task:o.dataset.own,yes:!!o.dataset.yes});return}
+$("approvals").onclick=e=>{if(kid())return;
+ if(e.target.closest("[data-all]")){const all=Object.entries(S.pending).flatMap(([day,ids])=>ids.map(task=>({day,task,yes:true,own:(S.ownAsk[day]||[]).includes(task)})));all.forEach(x=>dispatch("approve",x));toast("All approved");return}
+ const ap=e.target.closest("[data-ap]");if(ap){dispatch("approve",{day:ap.dataset.day,task:ap.dataset.ap,yes:!!ap.dataset.yes,own:!!ap.dataset.self});return}const o=e.target.closest("[data-own]");if(o){dispatch("confirm",{day:o.dataset.day,task:o.dataset.own,yes:!!o.dataset.yes});return}
  const b=e.target.closest("[data-ok],[data-no]");if(!b)return;dispatch("decide",{req:b.dataset.ok||b.dataset.no,ok:!!b.dataset.ok});toast(b.dataset.ok?"Approved":"Not yet")};
 $("pending").onclick=e=>{const b=e.target.closest("[data-cancel]");if(b)dispatch("cancel_req",{req:b.dataset.cancel})};
 const amt=id=>Math.max(0,Math.floor(+$(id).value||0));
