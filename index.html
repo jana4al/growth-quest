@@ -175,6 +175,9 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-size:13px;color:var(--mute);font-weight:800}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .task.wait .tick{background:var(--sun);border-color:var(--sun);color:#17203a}.tag.hold{display:block;font-weight:800}
+.task.redo{box-shadow:inset 0 0 0 3px var(--sun)}.task.redo .tick{border-color:var(--sun);border-width:4px}
+.again{display:block;background:#fff2b8;color:#17203a;border-radius:10px;padding:6px 10px;margin-top:4px}
+.req.why{flex-direction:column;align-items:flex-start}.req.why input{flex:1 1 220px}
 .board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,440px);margin:8px auto 12px;border:3px solid #17203a;border-radius:8px;overflow:hidden}
 .board .sq{aspect-ratio:1;padding:0;border:0;border-radius:0;min-height:0;min-width:0;display:grid;place-items:center;font-size:clamp(24px,8vw,38px);line-height:1;position:relative}
 .board .sq.l{background:#eeeed2}.board .sq.d{background:#769656}

@@ -118,7 +118,7 @@ export async function start(callbacks) {
   };
   addEventListener("online", refresh);
   document.addEventListener("visibilitychange", refresh);
-  setInterval(refresh, 60000);
+  setInterval(refresh, 15000);
 }
 
 const ok = ({data, error}) => { if (error) throw error; return data; };
