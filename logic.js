@@ -51,7 +51,7 @@ const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
 const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,good:{},
- tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},xpDay:{}});
+ tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)>=5)return Object.assign(DEF(),o);
@@ -110,7 +110,10 @@ export function apply(S,e){
  case "goal":if(!bad(p.week))S.goals[p.week]={goal:p.goal,when:p.when,then:p.then,done:!!p.done};break;
  case "refl":if(!bad(p.week)){if(!S.refl[p.week])addLog(S,ts,"Sunday talk together",0);S.refl[p.week]=p.o}break;
  case "hard":S.hard={what:p.what,until:p.until,focus:p.focus};break;
- case "math":{const r=S.math[p.sk]||{runs:0,best:0,last:0},first=Math.min(10,num(p.first));S.math[p.sk]={runs:r.runs+1,last:first,best:Math.max(r.best,first)};addLog(S,ts,"Maths sprint: "+p.name+" "+first+"/10",0);break}
+ case "math":if(p.bolt){if(stale(p.day)||S.boltMaths[p.day])break;const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));
+   S.boltMaths[p.day]={right,total,unsure:Math.min(total,num(p.unsure)),missed:(Array.isArray(p.missed)?p.missed:[]).filter(x=>["adding","taking away","missing numbers","groups (times)"].includes(x)).slice(0,10)};
+   addLog(S,ts,"Bolt maths mission: spotted "+right+" of "+total,0);break}
+  else{const r=S.math[p.sk]||{runs:0,best:0,last:0},first=Math.min(10,num(p.first));S.math[p.sk]={runs:r.runs+1,last:first,best:Math.max(r.best,first)};addLog(S,ts,"Maths sprint: "+p.name+" "+first+"/10",0);break}
  case "chess":if(p.bolt){if(stale(p.day)||S.bolt[p.day])break;const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));
    S.bolt[p.day]={right,total,unsure:Math.min(total,num(p.unsure)),missed:(Array.isArray(p.missed)?p.missed:[]).filter(x=>["king","queen","rook","bishop","knight","pawn","safe move"].includes(x)).slice(0,10)};
    addLog(S,ts,"Bolt mission: spotted "+right+" of "+total,0);break}

@@ -338,7 +338,7 @@ function onSession(x){
  $("signOut").hidden=role!="parent";
  if(role=="parent"){$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
-bolt.init({el:$("bolt"),state:()=>S,kid,save:r=>dispatch("chess",{bolt:1,...r})});
+bolt.init({el:$("bolt"),state:()=>S,kid,tryOnly:()=>role=="parent",say:m=>toast(m),save:(game,r)=>dispatch(game=="maths"?"math":"chess",{bolt:1,...r})});
 render();
 store.start({
  onSession,
