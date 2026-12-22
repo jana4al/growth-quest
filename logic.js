@@ -47,11 +47,11 @@ const TASKS=()=>[
  R_("19:00","Set or clear the table","","home","all"),
  R_("19:45","Bedtime routine","Bath · brush teeth · pyjamas · bag ready · lights out on time","body","all",true),
  G_("20:30","Kind act and 3 good things","Tell Mom or Dad","heart","all")];
-const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer",50],["Board game night, my pick",60],["Library or bookshop trip",100],["New puzzle or chess book",150],["Friend over to play",150],["Day out with Mom or Dad",300],["Big Lego or puzzle set fund",800]].map(([t,c],i)=>({id:"r"+i,t,c}));
+const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer",50],["Board game night, my pick",60],["Library or bookshop trip",100],["New puzzle or chess book",150],["Friend over to play",150],["Day out with Mom or Dad",300],["Big Lego or puzzle set fund",500]].map(([t,c],i)=>({id:"r"+i,t,c}));
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
 const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,good:{},
- tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{}});
+ tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},weekGoal:50,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)>=5)return Object.assign(DEF(),o);
@@ -77,6 +77,10 @@ function unredo(S,day,id){if(S.redo[day]){delete S.redo[day][id];if(!Object.keys
 function finish(S,day,t,ts){unredo(S,day,t.id);if(list(S.done,day).includes(t.id))return;const v=t.kind=="star"?num(t.pts):0;
  put(S.done,day,[...list(S.done,day),t.id]);S.pts+=v;addLog(S,ts,t.t,v);updateGood(S,new Date(day+"T12:00"),ts)}
 
+// stars from tasks in the week of d (spending does not reduce it)
+function weekStars(S,d){const m=monday(d);let n=0;for(let i=0;i<7;i++){const k=key(addD(m,i)),done=S.done[k]||[],own=S.own[k]||[];
+ S.tasks.forEach(t=>{if(t.kind=="star"&&done.includes(t.id))n+=(+t.pts||0)+(own.includes(t.id)?OWN:0)})}return n}
+
 // e = {id, role:"parent"|"child", type, payload, ts, at}. "at" is when the server got it.
 export function apply(S,e){
  const p=e.payload||{},ts=e.ts,child=e.role=="child",find=(a,id)=>a.find(x=>x.id==id);
@@ -85,9 +89,9 @@ export function apply(S,e){
  const childMay=["tick","claim","mood","goal","refl","hard","math","chess","calm","ask_reward","cancel_req","jar","ask_withdraw"];
  if(child&&!childMay.includes(e.type))return S;
  switch(e.type){
- case "import":return migrate(JSON.parse(JSON.stringify(p.state)));
- case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","pin","pinH","pinSalt"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
- case "config":["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
+ case "import":{const n=migrate(JSON.parse(JSON.stringify(p.state)));n.rewards.forEach(r=>{if(r.t=="Big Lego or puzzle set fund"&&r.c==800)r.c=500});return n}
+ case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pin","pinH","pinSalt"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
+ case "config":["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
  case "tick":{const t=find(S.tasks,p.task);if(!t||stale(p.day))break;
   const has=list(S.done,p.day).includes(t.id),wait=list(S.pending,p.day).includes(t.id),drop=m=>put(m,p.day,list(m,p.day).filter(x=>x!=t.id));
   if(child&&(e.at||ts)>=APPROVAL_FROM){          // he can ask, or take the ask back, but not change what was approved
@@ -108,7 +112,7 @@ export function apply(S,e){
   else if(p.remove&&t){if(list(S.own,p.day).includes(t.id)&&S.pts>=OWN){put(S.own,p.day,list(S.own,p.day).filter(x=>x!=t.id));S.pts-=OWN;addLog(S,ts,"Removed bonus: "+t.t,-OWN)}}
   else put(S.ownAsk,p.day,list(S.ownAsk,p.day).filter(x=>x!=p.task));break}
  case "mood":if(!stale(p.day)){if(p.v&&S.mood[p.day]!=p.v)delete S.heard[p.day];if(p.v)S.mood[p.day]=p.v;else delete S.mood[p.day]}break;
- case "goal":if(!bad(p.week))S.goals[p.week]={goal:p.goal,when:p.when,then:p.then,done:!!p.done};break;
+ case "goal":if(p.dream!==undefined){S.dream=String(p.dream);break}if(!bad(p.week))S.goals[p.week]={goal:p.goal,when:p.when,then:p.then,done:!!p.done};break;
  case "refl":if(!bad(p.week)){if(!S.refl[p.week])addLog(S,ts,"Sunday talk together",0);S.refl[p.week]=p.o}break;
  case "hard":S.hard={what:p.what,until:p.until,focus:p.focus};break;
  case "math":if(p.bolt){if(stale(p.day)||S.boltMaths[p.day])break;const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));
@@ -121,12 +125,13 @@ export function apply(S,e){
   S.chess.unshift({ts,r:String(p.r),card:String(p.card),l:String(p.l)});S.chess=S.chess.slice(0,100);addLog(S,ts,"Chess review",0);break;
  case "calm":addLog(S,ts,"Used my calm steps",0);break;
  case "ask_reward":{const r=find(S.rewards,p.reward);if(!r||S.pts<r.c)break;S.pts-=num(r.c);S.req.push({id:e.id,type:"reward",t:r.t,c:num(r.c),ts});addLog(S,ts,"Asked for: "+r.t+" (stars held)",-r.c);break}
- case "buy":{const r=find(S.rewards,p.reward);if(!r||S.pts<r.c)break;S.pts-=num(r.c);addLog(S,ts,"Reward: "+r.t,-r.c);break}
+ case "buy":{const r=find(S.rewards,p.reward);if(!r||S.pts<r.c)break;S.pts-=num(r.c);if(S.dream==r.id)S.dream="";addLog(S,ts,"Reward: "+r.t,-r.c);break}
  case "cancel_req":{const q=find(S.req,p.req);if(!q)break;S.req=S.req.filter(x=>x!=q);if(q.type=="reward"){S.pts+=q.c;addLog(S,ts,"Cancelled: "+q.t,q.c)}break}
+ case "treated":if(!bad(p.week))S.treated[p.week]=1;break;
  case "heard":if(!bad(p.day))S.heard[p.day]=1;break;
  case "decide":{const q=find(S.req,p.req);if(!q)break;S.req=S.req.filter(x=>x!=q);
   S.answers.unshift({ts,type:q.type,t:q.t,ok:!!p.ok,note:String(p.note||"").slice(0,120)});S.answers=S.answers.slice(0,20);
-  if(q.type=="reward"){if(p.ok)addLog(S,ts,"Reward approved: "+q.t,0);else{S.pts+=q.c;addLog(S,ts,"Not yet: "+q.t+" (stars back)",q.c)}}
+  if(q.type=="reward"){if(p.ok){if(find(S.rewards,S.dream)?.t==q.t)S.dream="";addLog(S,ts,"Reward approved: "+q.t,0)}else{S.pts+=q.c;addLog(S,ts,"Not yet: "+q.t+" (stars back)",q.c)}}
   if(q.type=="withdraw"){if(p.ok){const a=Math.min(q.c,S.save);S.save-=a;S.pts+=a;addLog(S,ts,"Took from save jar",a)}else addLog(S,ts,"Save jar: not this time",0)}break}
  case "jar":{const a=Math.min(num(p.a),S.pts);if(!a||!["save","give"].includes(p.to))break;S.pts-=a;S[p.to]+=a;addLog(S,ts,"Moved to "+p.to+" jar",-a);break}
  case "ask_withdraw":{const a=Math.min(num(p.a),S.save);if(!a)break;S.req.push({id:e.id,type:"withdraw",t:"Take "+a+" stars out of the save jar",c:a,ts});addLog(S,ts,"Asked to take "+a+" from save jar",0);break}
@@ -140,4 +145,4 @@ export function apply(S,e){
 }
 export const build=events=>[...events].sort((a,b)=>(a.seq??a.ts)-(b.seq??b.ts)||a.ts-b.ts||a.id.localeCompare(b.id)).reduce((S,e)=>{try{return apply(S,e)}catch(x){return S}},DEF());
 
-export {uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,dayOk,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,migrate};
+export {uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,dayOk,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,migrate,weekStars};

@@ -177,6 +177,8 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 .task.wait .tick{background:var(--sun);border-color:var(--sun);color:#17203a}.state{display:block;font-weight:800;margin-top:4px}.state.wait{color:#9a6a00}.state.ok{color:#0f7a63}
 @media (prefers-color-scheme:dark){.state.wait{color:#ffd66b}.state.ok{color:#7fe0c8}}
 .how{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-weight:700}.how .own{margin:0}
+#goals{margin-bottom:14px}.goal{margin-bottom:8px}.goal .prog{margin:6px 0 4px}.goal .prog i{background:var(--sun)}.goal .note{margin:0}
+.dreamPick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}.dreamPick select{width:auto;max-width:100%}
 body[data-role=parent] #navParent{order:-1}
 .task.redo{box-shadow:inset 0 0 0 3px var(--sun)}.task.redo .tick{border-color:var(--sun);border-width:4px}
 .again{display:block;background:#fff2b8;color:#17203a;border-radius:10px;padding:6px 10px;margin-top:4px}
@@ -255,6 +257,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
 
 <section id="today" class="view on">
  <div class="notes" id="notes" hidden></div>
+ <div class="panel" id="goals"></div>
  <div class="daybar">
   <h2 id="dayTitle" style="margin:0">Today</h2>
   <div class="row"><button class="sm" id="prevD" aria-label="Previous day">‹</button><button class="sm" id="todayD">Today</button><button class="sm" id="nextD" aria-label="Next day">›</button></div>
@@ -439,6 +442,11 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
     <div class="q" style="flex:1 1 120px"><label for="pScrD">Screen day</label><select id="pScrD"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div>
     <div class="q" style="flex:1 1 100px"><label for="pScrW">Screen day, min</label><input id="pScrW" type="number" min="0"></div>
     <div class="q" style="flex:1 1 100px"><label for="pScrS">Other days, min</label><input id="pScrS" type="number" min="0"></div>
+   </div>
+   <h3 style="margin-top:16px">Point goals</h3>
+   <div class="row" style="align-items:flex-start">
+    <div class="q" style="flex:0 1 130px"><label for="pGoal">Stars a week</label><input id="pGoal" type="number" min="1"></div>
+    <div class="q" style="flex:1 1 200px"><label for="pTreat">Weekly treat</label><input id="pTreat" maxlength="80"></div>
    </div>
    <p class="note">Your rule: one screen time a week, plus a short one if needed. Screens unlock when today's must-dos are ticked.</p>
   </div>

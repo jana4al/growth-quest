@@ -1,6 +1,6 @@
 import * as store from "./store.js";
 import * as bolt from "./bolt.js";
-import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF} from "./logic.js";
+import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,weekStars} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
 const MOODS=[["great","Great","#8fd3c7","😄"],["good","Good","#a9c6ff","🙂"],["okay","Okay","#ffe08a","😐"],["low","Low","#c9c3ff","😔"],["upset","Upset","#ffb3b5","😢"]];
@@ -74,6 +74,16 @@ function render(){
  const recent=S.notes.filter(n=>now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
  $("notes").hidden=!recent.length&&!ans.length;
  $("notes").innerHTML=(ans.length?`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join(""):"")+(recent.length?`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}</p>`).join(""):"");
+ // point goals: this week and one dream reward
+ const got=weekStars(S,now),goal=Math.max(1,+S.weekGoal||50),dr=S.rewards.find(r=>r.id==S.dream);
+ // pace = average of the last two full weeks that had stars, otherwise the weekly goal
+ const full2=[7,14].map(i=>weekStars(S,addD(now,-i))).filter(n=>n>0),pace=full2.length?full2.reduce((a,b)=>a+b,0)/full2.length:goal;
+ const line=(label,have,need,text)=>`<div class="goal"><div class="row" style="justify-content:space-between"><b>${label}</b><span>${Math.min(have,need)} of ${need} ★</span></div><div class="prog"><i style="width:${Math.min(100,have/need*100)}%"></i></div><p class="note">${text}</p></div>`;
+ let gh=line("This week",got,goal,got>=goal?`You did it! ${esc(S.treat)}.`:`${goal-got} to go. Then: ${esc(S.treat)}.`);
+ if(dr){const left=Math.max(0,dr.c-S.pts),weeks=Math.ceil(left/Math.max(10,pace));
+  gh+=line("🎯 "+esc(dr.t),S.pts,Math.max(1,dr.c),left?`${left} to go, about ${weeks} week${weeks>1?"s":""}.`:"You have enough! Ask for it in Jars & rewards.")}
+ gh+=`<label class="dreamPick">${dr?"Change my dream":"🎯 Choose my dream goal"} <select id="dreamSel" aria-label="Dream goal"><option value="">Pick one</option>${S.rewards.map(r=>`<option value="${esc(r.id)}"${r.id==S.dream?" selected":""}>${esc(r.t)} (${esc(r.c)} ★)</option>`).join("")}</select></label>`;
+ if($("goals")._h!==gh){$("goals")._h=gh;$("goals").innerHTML=gh}
  const md=S.mood[k];
  $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" aria-pressed="${md==m[0]}"><i aria-hidden="true">${m[3]}</i>${m[1]}</button>`).join("");
  $("moodNote").textContent=md=="low"||md=="upset"?"Thanks for telling. Try the calm steps below, then talk with Mom or Dad.":"All feelings are OK. Naming them helps you handle them.";
@@ -111,7 +121,8 @@ function render(){
   return `<div class="req"><span><b>${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)}${self?" · says: did it without a reminder":""}</span></span><span class="row">${self?btn("Yes, by himself +"+(+c.t.pts+OWN),'data-yes="1" data-self="1"',"go")+btn("Yes, reminded +"+esc(c.t.pts),'data-yes="1"'):btn(st?"Yes +"+esc(c.t.pts):"Yes",'data-yes="1"',"go")}${btn("Not yet",'data-why="1"')}</span></div>`}).join("")+(ticks.length>1?`<div class="row" style="margin:6px 0"><button class="go" data-all>Yes to all (${ticks.length})</button></div>`:"");
  const typing=document.activeElement?.id=="whyIn";
  const feels=[0,1].map(i=>key(addD(now,-i))).filter(day=>["low","upset"].includes(S.mood[day])&&!S.heard[day]),full=S.give>=100;
- const extra=feels.map(day=>`<div class="req feel"><span><b>${S.mood[day]=="upset"?"😢 He felt upset":"😔 He felt low"} ${day==key(now)?"today":"yesterday"}</b><br><span class="tag">Listen first: "That sounds hard. Tell me more."</span></span><button class="sm go" data-heard="${day}">We talked</button></div>`).join("")+(full?`<div class="req"><span><b>His give jar is full (${S.give} stars)</b><br><span class="tag">Choose a good deed or donation together.</span></span><button class="sm go" data-gave="1">We did it</button></div>`:""),nExtra=feels.length+(full?1:0);
+ const won=[0,7].map(i=>addD(now,-i)).filter(x=>weekStars(S,x)>=Math.max(1,+S.weekGoal||50)&&!S.treated[weekKey(x)]).map(weekKey);
+ const extra=won.map(w=>`<div class="req"><span><b>🎉 He reached his weekly goal</b><br><span class="tag">Week of ${new Date(w+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})} · his treat: ${esc(S.treat)}</span></span><button class="sm go" data-treat="${w}">Done</button></div>`).join("")+feels.map(day=>`<div class="req feel"><span><b>${S.mood[day]=="upset"?"😢 He felt upset":"😔 He felt low"} ${day==key(now)?"today":"yesterday"}</b><br><span class="tag">Listen first: "That sounds hard. Tell me more."</span></span><button class="sm go" data-heard="${day}">We talked</button></div>`).join("")+(full?`<div class="req"><span><b>His give jar is full (${S.give} stars)</b><br><span class="tag">Choose a good deed or donation together.</span></span><button class="sm go" data-gave="1">We did it</button></div>`:""),nExtra=feels.length+(full?1:0)+won.length;
  $("approvals").innerHTML=`<h2>Waiting for you</h2>`+extra+tickRows+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No bonus</button></span></div>`).join("")+(S.req.length?S.req.map(q=>asking=="req|"+q.id?`<div class="req why"><span><b>Not yet: ${esc(q.t)}</b><br><span class="tag">Tell him why. He will see this.</span></span><span class="row">${RREASONS.map(x=>`<button class="sm" data-no="${esc(q.id)}" data-note="${esc(x)}">${x}</button>`).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write your reason" aria-label="Reason" value="${esc(typed)}"><button class="sm go" data-no="${esc(q.id)}" data-send="1">Send</button><button class="sm" data-back-row="1">Back</button></span></div>`:`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-ask="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length||ticks.length||nExtra?"":`<p class="note" style="margin:0">Nothing waiting. Ticked tasks, reward requests and save-jar requests show here.</p>`);
  if(typing&&$("whyIn"))$("whyIn").focus();
  $("navParent").innerHTML="Parent settings"+(S.req.length+claims.length+ticks.length+nExtra?`<span class="badge">${S.req.length+claims.length+ticks.length+nExtra}</span>`:"");
@@ -135,7 +146,7 @@ function render(){
  fill("gGoal",g.goal);fill("gWhen",g.when);fill("gThen",g.then);$("goalDone").checked=!!g.done;
  fill("hWhat",S.hard.what);fill("hUntil",S.hard.until);fill("hFocus",S.hard.focus);
  // parent
- fill("pName",S.name);fill("pAge",S.age);fill("pBed",S.bed);fill("pWake",S.wake);fill("pScrS",S.scrS);fill("pScrW",S.scrW);fill("pScrD",S.scrDay);
+ fill("pName",S.name);fill("pAge",S.age);fill("pBed",S.bed);fill("pWake",S.wake);fill("pScrS",S.scrS);fill("pScrW",S.scrW);fill("pScrD",S.scrDay);fill("pGoal",S.weekGoal);fill("pTreat",S.treat);
  const [lo,hi]=sleepNeed(+S.age||9),h=sleepHrs();
  $("sleepChk").innerHTML=`<div class="${h<lo?"warn":"ok"}">${h.toFixed(1)} hours of sleep. Recommended at age ${esc(S.age)}: ${lo}–${hi} hours.${h<lo?" Try an earlier lights out.":""}</div>`;
  $("intNote").textContent=S.intWeek==wkk?"Interest already paid this week.":`This week's interest: ${Math.ceil(S.save*.1)} stars.`;
@@ -231,6 +242,7 @@ $("approvals").onclick=e=>{if(kid())return;
   const note=d.note||(d.send?typed.trim():"");asking="";typed="";
   dispatch("approve",{day:d.day,task:d.ap,yes:!!d.yes,own:!!d.self,note});if(!d.yes)toast("Sent back to him");return}const o=e.target.closest("[data-own]");if(o){dispatch("confirm",{day:o.dataset.day,task:o.dataset.own,yes:!!o.dataset.yes});return}
 
+ const tr=e.target.closest("[data-treat]");if(tr){dispatch("treated",{week:tr.dataset.treat});return}
  const hd=e.target.closest("[data-heard]");if(hd){dispatch("heard",{day:hd.dataset.heard});return}
  if(e.target.closest("[data-gave]")){dispatch("use_give");toast("Well done, both of you!");return}
  const q=e.target.closest("[data-ask]");if(q){asking="req|"+q.dataset.ask;typed="";render();return}
@@ -238,6 +250,7 @@ $("approvals").onclick=e=>{if(kid())return;
  const b=e.target.closest("[data-ok],[data-no]");if(!b)return;const note=b.dataset.note||(b.dataset.send?typed.trim():"");asking="";typed="";
  dispatch("decide",{req:b.dataset.ok||b.dataset.no,ok:!!b.dataset.ok,note});toast(b.dataset.ok?"Approved":"Sent back to him")};
 $("approvals").addEventListener("input",e=>{if(e.target.id=="whyIn")typed=e.target.value});
+$("goals").addEventListener("change",e=>{if(e.target.id=="dreamSel"){dispatch("goal",{dream:e.target.value});if(e.target.value)toast("Great choice. Every star brings it closer.")}});
 $("pending").onclick=e=>{const b=e.target.closest("[data-cancel]");if(b)dispatch("cancel_req",{req:b.dataset.cancel})};
 const amt=id=>Math.max(0,Math.floor(+$(id).value||0));
 $("toSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.pts);if(a)dispatch("jar",{to:"save",a})};
@@ -252,7 +265,7 @@ $("saveGoal").onclick=()=>{toast("Goal saved");dispatch("goal",goalNow($("goalDo
 $("goalDone").onchange=()=>{const done=$("goalDone").checked;if(done)toast("You did what you planned. Be proud.");dispatch("goal",goalNow(done))};
 $("saveHard").onclick=()=>{toast("Saved. One step at a time.");dispatch("hard",{what:$("hWhat").value,until:$("hUntil").value,focus:$("hFocus").value})};
 const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value}))};
-pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);
+pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");
 $("sendNote").onclick=()=>{const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
  $("nText").value="";$("nPts").value=0;toast("Note sent");dispatch("note",{t,p})};
 $("payInt").onclick=()=>dispatch("interest",{week:weekKey(new Date())});
@@ -371,12 +384,13 @@ bolt.init({el:$("bolt"),state:()=>S,kid,tryOnly:()=>role=="parent",say:m=>toast(
 render();
 store.start({
  onSession,
- onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0)});
+ onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0),won:weekStars(S,new Date())>=S.weekGoal});
   const was=snap();events=list;S=build(events);const is=snap();
   if(role=="child"&&was.had){const a=S.answers[0];
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
    else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
    else if(is.note>was.note)toast("💌 A note from Mom or Dad is on Today.");
+   else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
    else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
   gate();render()},
  onStatus(m){$("saveState").textContent=m}
