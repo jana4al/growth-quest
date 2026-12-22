@@ -19,7 +19,7 @@ const goodTotal=S=>Object.keys(S.good).length;
 function updateGood(S,d,ts){const k=key(d);if(dayOk(S,d))S.good[k]=1;else delete S.good[k];
  const wk=weekKey(d);if(goodDays(S,d)>=5&&!S.weekPaid[wk]){S.weekPaid[wk]=1;S.pts+=10;addLog(S,ts,"Great week: 5 good days",10)}}
 const minus60=v=>{const [h,m]=String(v||"0:0").split(":").map(Number);const t=((h*60+m-60)%1440+1440)%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
-function mustDone(S,d){const cut=minus60(S.bed),ms=dayTasks(S,d).filter(t=>t.must&&t.time<cut),dn=S.done[key(d)]||[];return [ms.filter(t=>dn.includes(t.id)).length,ms.length]}
+function mustDone(S,d){const cut=minus60(S.bed),ms=dayTasks(S,d).filter(t=>t.must&&t.time<cut&&t.id!="d1945all"&&!/bedtime/i.test(t.t)),dn=S.done[key(d)]||[];return [ms.filter(t=>dn.includes(t.id)).length,ms.length]}
 function rate(S,t){let sch=0,dn=0,ow=0;for(let i=1;i<=42;i++){const x=addD(new Date(),-i);if(!onDay(t,x))continue;sch++;if((S.done[key(x)]||[]).includes(t.id))dn++;if((S.own[key(x)]||[]).includes(t.id))ow++}return [dn,sch,ow]}
 const fmt12=v=>{const [h,m]=String(v||"0:0").split(":").map(Number),ap=h<12?"AM":"PM";return ((h%12)||12)+":"+String(m||0).padStart(2,"0")+" "+ap};
 // A short list: about 7 or 8 a day. Routines group small steps into one tick.

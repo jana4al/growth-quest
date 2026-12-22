@@ -20,9 +20,13 @@ function localEvents() {
   return ev;
 }
 const mine = () => get("gq-outbox", []).filter(e => e.child_id === childId);
+// what the server has, kept in memory and copied to the device for offline use
+let rows = [], rowsFor = null;
+function cached() { if (rowsFor !== childId) { rowsFor = childId; rows = childId ? get("gq-cache-" + childId, []) : []; } return rows; }
+function keep(list) { rows = list; rowsFor = childId; put("gq-cache-" + childId, rows); }
 function emit() {
   const seen = new Map();
-  if (childId) for (const e of [...get("gq-cache-" + childId, []), ...mine()]) if (!seen.has(e.id)) seen.set(e.id, e);
+  if (childId) for (const e of [...cached(), ...mine()]) if (!seen.has(e.id)) seen.set(e.id, e);
   on.onEvents([...seen.values()].map(e => ({id: e.id, role: e.role, type: e.type, payload: e.payload, ts: Date.parse(e.ts), at: Date.parse(e.created_at || e.ts),
     seq: e.created_at ? Date.parse(e.created_at) : 1e15 + Date.parse(e.ts)})));
 }
@@ -43,8 +47,9 @@ function flush() {
         if (error.code !== "42501") { on.onStatus("Saved on this device. Will sync when online."); return; }
         on.onStatus("The server did not allow that change.");
       } else {
-        const k = "gq-cache-" + row.child_id;
-        if (!error) put(k, [...get(k, []), {...row, created_at: new Date().toISOString()}]);
+        // "mine" = this device's clock; the next pull replaces it with the server's time
+        const copy = {...row, created_at: new Date().toISOString(), mine: 1};
+        if (row.child_id === childId) keep([...cached(), copy]);
         on.onStatus("Saved and synced.");
       }
       put("gq-outbox", get("gq-outbox", []).filter(x => x.id !== row.id));
@@ -52,17 +57,29 @@ function flush() {
   })().finally(() => { sending = null; });
   return sending;
 }
+const WEEK = 7 * 864e5;
 async function pull() {
   if (!childId) return emit();
-  const id = childId, all = [];
+  const id = childId, have = cached(), fresh = [];
+  // from the last entry the server gave us, with 2 minutes of overlap; everything once a week, to be safe
+  const last = have.reduce((m, e) => e.mine ? m : Math.max(m, Date.parse(e.created_at)), 0);
+  const all = !last || Date.now() - get("gq-full-" + id, 0) > WEEK;
   for (let from = 0; ; from += 1000) {
-    const {data, error} = await sb.from("events").select("*").eq("child_id", id).order("created_at").order("id").range(from, from + 999);
-    if (error) { on.onStatus("Offline. Showing the last saved copy."); return emit(); }
-    all.push(...data);
+    let q = sb.from("events").select("id,role,type,payload,ts,created_at").eq("child_id", id);
+    if (!all) q = q.gte("created_at", new Date(last - 120000).toISOString());
+    const {data, error} = await q.order("created_at").order("id").range(from, from + 999);
+    if (error) { on.onStatus("Offline. Showing the last saved copy."); return; }
+    fresh.push(...data);
     if (data.length < 1000) break;
   }
   if (id !== childId) return;
-  put("gq-cache-" + id, all);
+  // a full check trusts the server's list; otherwise add to what we have
+  const had = new Map(cached().map(e => [e.id, e])), known = new Map([...had].filter(([, e]) => !all || e.mine));
+  const changed = fresh.some(e => had.get(e.id)?.created_at !== e.created_at) || (all && had.size !== new Set([...known.keys(), ...fresh.map(e => e.id)]).size);
+  if (all) put("gq-full-" + id, Date.now());
+  if (!changed) return;                                  // nothing new: leave the screen alone
+  for (const e of fresh) known.set(e.id, e);
+  keep([...known.values()]);
   emit();
 }
 async function watch() {
@@ -103,7 +120,8 @@ export async function start(callbacks) {
     sb = createClient(supabaseConfig.url, supabaseConfig.key);
   } catch (e) { on.onStatus("Sync problem: " + e.message); return; }
   let last;
-  sb.auth.onAuthStateChange((_, s) => setTimeout(() => {   // no Supabase calls inside the callback itself
+  sb.auth.onAuthStateChange((what, s) => setTimeout(() => {   // no Supabase calls inside the callback itself
+    if (what === "PASSWORD_RECOVERY") on.onRecovery();     // came from the "forgot password" email
     const who = s?.user.id || "";
     if (who === last) return;
     last = who; route(s);
@@ -112,7 +130,7 @@ export async function start(callbacks) {
     if (!childId || document.hidden) return;
     if (role === "child") {                                   // has the parent disconnected this device?
       const {data, error} = await sb.from("devices").select("child_id");
-      if (!error && !data.length) { del("gq-device-child"); del("gq-cache-" + childId); del("gq-outbox"); role = "none"; childId = null; session(); return watch(); }
+      if (!error && !data.length) { del("gq-device-child"); del("gq-cache-" + childId); del("gq-full-" + childId); del("gq-outbox"); rowsFor = null; role = "none"; childId = null; session(); return watch(); }
     }
     await flush(); await pull();
   };
@@ -123,11 +141,13 @@ export async function start(callbacks) {
 
 const ok = ({data, error}) => { if (error) throw error; return data; };
 export const signIn = async (e, p) => ok(await sb.auth.signInWithPassword({email: e, password: p}));
-export const signUp = async (e, p) => !!ok(await sb.auth.signUp({email: e, password: p, options: {emailRedirectTo: location.href}})).session;
-export const reset = async e => ok(await sb.auth.resetPasswordForEmail(e, {redirectTo: location.href}));
+export const signUp = async (e, p) => !!ok(await sb.auth.signUp({email: e, password: p, options: {emailRedirectTo: location.origin + location.pathname}})).session;
+export const reset = async e => ok(await sb.auth.resetPasswordForEmail(e, {redirectTo: location.origin + location.pathname}));
+export const newPassword = async p => ok(await sb.auth.updateUser({password: p}));
 export async function signOut() {
   await sb.auth.signOut({scope: "local"});
-  for (const k of Object.keys(localStorage)) if (/^gq-(cache-|child|children|device-child|outbox)/.test(k)) del(k);
+  for (const k of Object.keys(localStorage)) if (/^gq-(cache-|full-|child|children|device-child|outbox)/.test(k)) del(k);
+  rowsFor = null;
 }
 export async function pair(code) {
   pairing = true;

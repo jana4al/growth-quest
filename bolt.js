@@ -105,6 +105,9 @@ function sumView(q){
  return h;
 }
 
+// redraw only when something changed, and keep the story open
+function show(h){if(api.el._h===h)return;const open=api.el.querySelector(".story")?.open;api.el._h=h;api.el.innerHTML=h;if(open&&api.el.querySelector(".story"))api.el.querySelector(".story").open=true}
+
 export function render(){
  if(!api)return;
  const box=api.el.querySelector("#bAns"),typed=box?.value,had=box&&box===document.activeElement; // a sync must not wipe his typing
@@ -122,10 +125,10 @@ export function render(){
   if(!api.kid())for(const g of["chess","maths"]){const last=days(g).slice(-7).map(d=>results(g)[d]);if(!last.length)continue;const m={};
    last.forEach(x=>x.missed.forEach(p=>m[p]=(m[p]||0)+1));const w=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];
    h+=`<p class="note">For parents, ${g}: last ${last.length} mission${last.length>1?"s":""}, ${last.reduce((a,x)=>a+x.right,0)} of ${last.reduce((a,x)=>a+x.total,0)} spotted${w?`; most often missed: ${w[0]}`:""}.</p>`}
-  api.el.innerHTML=h;return}
+  show(h);return}
  const q=M.qs[M.i];
  h+=`<div class="row" style="justify-content:space-between"><span class="tag">${M.game=="maths"?"Sum":"Move"} ${M.i+1} of ${TOTAL}</span>${api.tryOnly()?'<button type="button" class="sm" id="bQuit">Stop</button>':""}</div>`;
- if(M.game=="maths"){api.el.innerHTML=h+sumView(q)+(M.msg?`<p class="note">${M.msg}</p>`:"");const now=api.el.querySelector("#bAns");if(now&&typed!=null){now.value=typed;if(had)now.focus()}return}
+ if(M.game=="maths"){show(h+sumView(q)+(M.msg?`<p class="note">${M.msg}</p>`:""));const now=api.el.querySelector("#bAns");if(now&&typed!=null){now.value=typed;if(had)now.focus()}return}
  const piece=NAME[q.hero.toLowerCase()],bad=attackers(q.board,q.from,q.to);
  if(M.step=="look")h+=`<p>Bolt wants to move the <b>${piece}</b> to the <b>flashing square</b>. Who could catch it there? Tap that black piece.</p>${days("chess").length<3?`<p class="note">${HINT[M.i%HINT.length]}</p>`:""}`;
  if(M.step=="fix")h+=`<p>${M.ok?"<b>You caught it!</b>":`<b>Not this time.</b> Look at the red piece.`} The ${NAME[q.board[bad[0]]]} can take the ${piece}. ${M.ok&&!M.sure?"You weren't sure, and you were right.":!M.ok&&!M.sure?"Good that you said you weren't sure.":""} Now tap a <b>safe</b> square (a dot) for Bolt.</p>`;
@@ -135,5 +138,5 @@ export function render(){
   :`<div class="row"><b>${M.choice=="safe"?"You think it's safe.":"You picked the "+NAME[q.board[M.choice]]+"."}</b><button type="button" class="go" data-sure="1">I'm sure</button><button type="button" data-sure="0">Not sure</button></div>`;
  if(M.step=="told")h+=`<div class="row"><button type="button" class="go" id="bNext">${M.i==TOTAL-1?"Finish":"Next move"}</button></div>`;
  if(M.msg)h+=`<p class="note">${M.msg}</p>`;
- api.el.innerHTML=h;
+ show(h);
 }

@@ -38,7 +38,8 @@ const toast=m=>{const e=$("toast");e.textContent=m;e.classList.add("on");clearTi
 const nm=()=>S.name||"Your";
 
 // every change is one event; the screen is rebuilt from the list
-function dispatch(type,payload={}){const e={id:store.newId(),role:kid()?"child":"parent",type,payload:JSON.parse(JSON.stringify(payload)),ts:Math.max(Date.now(),(events.at(-1)?.ts||0)+1)};
+function dispatch(type,payload={}){if(role=="parent"&&!childId){toast("Add your child first.");return}
+ const e={id:store.newId(),role:kid()?"child":"parent",type,payload:JSON.parse(JSON.stringify(payload)),ts:Math.max(Date.now(),(events.at(-1)?.ts||0)+1)};
  e.seq=role=="local"?undefined:1e15+e.ts;
  events.push(e);const before=Object.keys(S.weekPaid).length;S=build(events);if(Object.keys(S.weekPaid).length>before)toast("Great week! 5 good days, +10 ★");
  render();store.add(e)}
@@ -63,7 +64,9 @@ function hill(){
  $("lvlTxt").textContent=next?`${next[1]-g} good ${next[1]-g==1?"day":"days"} to ${next[0]}. Only race your past self.`:"Top of the mountain. Now help someone else climb.";
 }
 
+let shownDay=key(new Date());
 function render(){
+ const today=key(new Date());if(today!=shownDay){if(key(cur)==shownDay)cur=new Date();shownDay=today}
  document.body.classList.toggle("kid",kid());
  const d=cur,k=key(d),dn=S.done[k]||[],ow2=S.own[k]||[],ts=dayTasks(S,d),now=new Date(),isToday=k==key(now);
  $("hi").textContent=S.name?S.name+"'s Growth Quest":"Growth Quest";
@@ -98,7 +101,7 @@ function render(){
  const pct=n=>ts.length?n/ts.length*100:0,all=doneT.length+nWait,split=all?doneT.length/all*100:0;
  $("dayBar").style.width=pct(all)+"%";$("dayBar").style.background=`linear-gradient(90deg,var(--coral) ${split}%,var(--sun) ${split}%)`;
  $("nextD").disabled=isToday;
- $("ownLine").textContent=od?`On my own this week: ${ow} of ${od} routines without a reminder.`:"Did a routine without a reminder? Tap \"I did it myself\" for a bonus star.";
+ $("ownLine").textContent=od?`On my own this week: ${ow} of ${od} routines without a reminder.`:"Did a routine without a reminder? Tick it, then tap \"By myself\" for a bonus star.";
  const asked=S.ownAsk[k]||[];let grp="";
  $("tasks").innerHTML=ts.map(t=>{const ok=dn.includes(t.id),pend=(S.pending[k]||[]).includes(t.id),on=ok||pend,redo=!on&&(S.redo[k]||{})[t.id]!==undefined,a=AREAS[t.area]||AREAS.mind,st=t.kind=="star",mine=ow2.includes(t.id),wait=asked.includes(t.id);
   const g=t.time<"12:00"?"Morning":t.time<"18:30"?(isWk(d)?"Afternoon":"After school"):"Evening",head=g!=grp?`<li class="grp">${g}</li>`:"";grp=g;
@@ -142,9 +145,12 @@ function render(){
  const wkk=weekKey(now),r=S.refl[wkk]||{},g=S.goals[wkk]||{};
  $("weekLbl").textContent="Week of "+new Date(wkk+"T12:00").toLocaleDateString(undefined,{month:"long",day:"numeric"});
  const fill=(id,val)=>{const e=$(id);if(document.activeElement!==e)e.value=val??""};
- ["r1","r2","r3","r4"].forEach((id,i)=>fill(id,r["a"+i]));
- fill("gGoal",g.goal);fill("gWhen",g.when);fill("gThen",g.then);$("goalDone").checked=!!g.done;
- fill("hWhat",S.hard.what);fill("hUntil",S.hard.until);fill("hFocus",S.hard.focus);
+ const draft=(id,val)=>{const e=$(id),v=val??"",fresh=e._kid!==childId;
+  if(fresh||(e.value===e._saved&&document.activeElement!==e))e.value=v;
+  if(e.value===v){e._saved=v;e._kid=childId}};
+ ["r1","r2","r3","r4"].forEach((id,i)=>draft(id,r["a"+i]));
+ draft("gGoal",g.goal);draft("gWhen",g.when);draft("gThen",g.then);$("goalDone").checked=!!g.done;
+ draft("hWhat",S.hard.what);draft("hUntil",S.hard.until);draft("hFocus",S.hard.focus);
  // parent
  fill("pName",S.name);fill("pAge",S.age);fill("pBed",S.bed);fill("pWake",S.wake);fill("pScrS",S.scrS);fill("pScrW",S.scrW);fill("pScrD",S.scrDay);fill("pGoal",S.weekGoal);fill("pTreat",S.treat);
  const [lo,hi]=sleepNeed(+S.age||9),h=sleepHrs();
@@ -153,7 +159,7 @@ function render(){
  $("payInt").disabled=S.intWeek==wkk||S.save<1;
  const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(S,t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
  $("grads").innerHTML=ready6.map(([t,[a,b]])=>`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
- renderChess();renderMath();bolt.render();
+ renderChess();if(!M||M.done)renderMath();bolt.render(); // a running sprint redraws itself
  edit();
 }
 
@@ -354,12 +360,15 @@ if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWo
 const aErr=m=>{$("aErr").hidden=!m;$("aErr").textContent=m||""};
 const nice=e=>{const m=(e&&e.message)||"";return /invalid login/i.test(m)?"Email or password is wrong.":/already registered/i.test(m)?"That email already has an account. Sign in instead.":/email not confirmed/i.test(m)?"Open the confirmation email first, then sign in.":/anonymous/i.test(m)?"Child codes are not switched on yet. In Supabase, allow anonymous sign-ins.":/fetch|network/i.test(m)?"No internet connection.":m||"Something went wrong."};
 const tryDo=(fn,show=aErr)=>async e=>{e&&e.preventDefault&&e.preventDefault();show("");try{await fn(e)}catch(x){show(nice(x))}};
-const pick=who=>{$("who").hidden=!!who;$("authForm").hidden=who!="parent";$("codeForm").hidden=who!="child";aErr("")};
+let recovering=false;
+const linkErr=new URLSearchParams(location.hash.slice(1)).get("error_description");
+const pick=who=>{$("passForm").hidden=true;$("who").hidden=!!who;$("authForm").hidden=who!="parent";$("codeForm").hidden=who!="child";aErr("")};
 $("iParent").onclick=()=>pick("parent");$("iChild").onclick=()=>pick("child");
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>pick());
 $("authForm").onsubmit=tryDo(()=>store.signIn($("aEmail").value.trim(),$("aPass").value));
 $("aUp").onclick=tryDo(async()=>{if(!$("authForm").reportValidity())return;if(!await store.signUp($("aEmail").value.trim(),$("aPass").value))aErr("Check your email to confirm, then sign in.")});
 $("aReset").onclick=tryDo(async()=>{const em=$("aEmail").value.trim();if(!em){aErr("Type your email first.");return}await store.reset(em);aErr("Check your email for a reset link.")});
+$("passForm").onsubmit=tryDo(async()=>{await store.newPassword($("aNew").value);$("aNew").value="";recovering=false;$("auth").hidden=role!="none";toast("New password saved. Use it in the app too.")});
 $("codeForm").onsubmit=tryDo(async()=>{const c=$("aCode").value.replace(/\D/g,"");if(c.length!=6){aErr("Type the 6 numbers.");return}await store.pair(c);$("aCode").value=""});
 $("signOut").onclick=()=>store.signOut();
 
@@ -373,17 +382,22 @@ async function renderKids(){if(role!="parent")return;let devs=[];try{devs=await 
  $("kidList").innerHTML=kids.map(k=>`<div class="req"><span><b>${esc(k.avatar)} ${esc(k.name)}</b>${k.id==childId?' <span class="tag">showing now</span>':""}<br><span class="tag">${devs.filter(d=>d.child_id==k.id).length} device(s) connected</span></span><span class="row">${k.id==childId?"":`<button class="sm" data-kid="${esc(k.id)}">Show</button>`}<button class="sm go" data-code="${esc(k.id)}">Get code</button>${devs.filter(d=>d.child_id==k.id).map((d,i)=>`<button class="sm" data-dev="${esc(d.user_id)}">Disconnect ${i+1}</button>`).join("")}</span></div>`).join("")||`<p class="note">Add your child, then get a code for the child's device.</p>`}
 
 function onSession(x){
+ if((x.childId||null)!==childId)M=null;
  role=x.role;kids=x.children||[];childId=x.childId||null;parent=role=="parent"||(role=="local"&&remembered());
- if(role=="none"&&$("auth").hidden)pick();$("auth").hidden=role!="none";
- document.body.dataset.role=role;
+ if(role=="none"&&$("auth").hidden)pick();$("auth").hidden=role!="none"&&!recovering;
+ if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
+ document.body.dataset.role=role;document.body.classList.toggle("nokid",role=="parent"&&!childId);
  $("acct").textContent=role=="local"?"This device only: sync is not set up.":role=="parent"?"Signed in as "+x.email+".":"";
  $("signOut").hidden=role!="parent";
  if(role=="parent"){$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
 bolt.init({el:$("bolt"),state:()=>S,kid,tryOnly:()=>role=="parent",say:m=>toast(m),save:(game,r)=>dispatch(game=="maths"?"math":"chess",{bolt:1,...r})});
+const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render()};
+setInterval(newDay,30000);document.addEventListener("visibilitychange",newDay);
 render();
 store.start({
  onSession,
+ onRecovery(){recovering=true;$("auth").hidden=false;["who","authForm","codeForm"].forEach(x=>$(x).hidden=true);aErr("");$("passForm").hidden=false},
  onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0),won:weekStars(S,new Date())>=S.weekGoal});
   const was=snap();events=list;S=build(events);const is=snap();
   if(role=="child"&&was.had){const a=S.answers[0];
