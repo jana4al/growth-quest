@@ -1,6 +1,4 @@
-// Firebase web config. Set to null until Firebase Authentication (Email/Password)
-// and Firestore are set up in project growthquest-8361a; then restore:
-// { apiKey: "AIzaSyDFhkK6u4XZr9OVdRSUMoByDmE2WPfBXso", authDomain: "growthquest-8361a.firebaseapp.com",
-//   projectId: "growthquest-8361a", storageBucket: "growthquest-8361a.firebasestorage.app",
-//   messagingSenderId: "898919545670", appId: "1:898919545670:web:925a0bb03652edce86c347" }
-export const firebaseConfig = null;
+// Supabase project settings. Both values are safe to publish. Never put the secret / service_role key here.
+// Until filled in, the app works on this device only. Example:
+// export const supabaseConfig = { url: "https://xxxx.supabase.co", key: "sb_publishable_..." };
+export const supabaseConfig = null;

@@ -174,20 +174,36 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 .steps b{color:var(--coral)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;font-size:13px;color:var(--mute);font-weight:800}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+/* his view has no parent pages; with accounts there is no PIN */
+#modeBar[hidden]{display:none!important}
+body.kid nav [data-v=why],body[data-role=child] nav [data-v=parent],body[data-role=child] #why,body[data-role=child] #parent{display:none}
+body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:none}
+#auth [hidden]{display:none!important}
+#auth .card{display:grid;gap:10px;width:min(360px,100%);color:#fff}
+#auth .card form,#auth .card #who{display:grid;gap:10px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div id="auth" hidden>
- <form id="authForm" autocomplete="on">
+ <div class="card">
   <h1>Growth Quest</h1>
-  <p>Sign in with the family account. Use the same login on the iPad and the iPhone so they stay in sync.</p>
-  <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" required>
-  <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" minlength="6" required>
+  <div id="who"><p>Who is using this device?</p><div class="row"><button class="sun" id="iParent">I'm a parent</button><button id="iChild">I'm a child</button></div></div>
+  <form id="authForm" autocomplete="on" hidden>
+   <p>Parents sign in here.</p>
+   <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" required>
+   <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" minlength="6" required>
+   <div class="row"><button class="sun" type="submit">Sign in</button><button type="button" id="aUp">Create account</button></div>
+   <div class="row"><button type="button" id="aReset">Forgot password</button><button type="button" data-back>Back</button></div>
+  </form>
+  <form id="codeForm" hidden>
+   <p>Ask Mom or Dad for your 6-number code.</p>
+   <label for="aCode">Code</label><input id="aCode" inputmode="numeric" autocomplete="off" maxlength="7">
+   <div class="row"><button class="sun" type="submit">Start</button><button type="button" data-back>Back</button></div>
+  </form>
   <div class="err" id="aErr" hidden></div>
-  <div class="row"><button class="sun" id="aIn" type="submit">Sign in</button><button type="button" id="aUp">Create family account</button></div>
-  <button type="button" id="aReset" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Forgot password</button>
- </form>
+ </div>
 </div>
 <div id="install" hidden><span>Install it: tap <b>Share</b>, then <b>Add to Home Screen</b>.</span><button class="sm" id="installX">Got it</button></div>
 <header class="band">
@@ -378,6 +394,12 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
  <form class="box" id="pinGate" hidden><h2>Parents only</h2><p class="note" style="margin-top:0">Enter the parent PIN to switch to parent mode.</p><div class="q"><label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></div><button class="go">Open settings</button> <span class="tag" id="pinErr"></span></form>
  <div id="parentBody">
  <div class="box" id="approvals" style="margin-bottom:20px"></div>
+ <div class="box" id="family" style="margin-bottom:20px">
+  <h2>Children and devices</h2>
+  <div id="kidList"></div>
+  <div id="codeOut" hidden class="panel" style="margin:10px 0"></div>
+  <form class="row" id="addKid"><input id="kName" placeholder="Child's name" maxlength="30" aria-label="Child's name"><input id="kAge" type="number" min="3" max="18" value="7" style="width:80px" aria-label="Age"><select id="kFace" aria-label="Picture" style="width:80px"><option>🚀</option><option>🦁</option><option>🐼</option><option>🦊</option><option>🐬</option><option>🌟</option></select><button class="go">Add child</button></form>
+ </div>
  <div class="grid2">
   <div class="box">
    <h2>Your child</h2>
@@ -427,7 +449,7 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
   <p class="note" id="saveState"></p>
  </div>
  <div class="grid2" style="margin-top:20px">
-  <div class="box">
+  <div class="box" id="pinCard">
    <h2>Parent PIN and child mode</h2>
    <p class="note" style="margin-top:0">With a PIN set, the app starts in child mode: he can tick today's tasks, use maths, chess and feelings, and ask for rewards. Only a parent can change settings, approve rewards, take stars out of the save jar or fix other days.</p>
    <div class="row"><input id="pinSet" type="password" inputmode="numeric" placeholder="4 to 8 digits" style="width:160px" autocomplete="new-password"><button id="pinSave">Set PIN</button></div>

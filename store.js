@@ -1,49 +1,156 @@
-import {firebaseConfig} from "./config.js";
-export const cloud = !!firebaseConfig;
-const LS = "gq-state";
-let fb, auth, db, ref, unsub;
+// Saving and sync. Data is a list of events; new ones wait in an outbox until the server has them.
+import {supabaseConfig} from "./config.js";
+import {build, migrate} from "./logic.js";
 
-export async function start({onUser, onState, onError}) {
-  if (!cloud) {
-    onUser({local: true});
-    let data = null;
-    try { data = JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) {}
-    onState(data, {fromCache: false});
-    return;
-  }
-  try {
-    fb = await import("./vendor/firebase.js");
-    const app = fb.initializeApp(firebaseConfig);
-    auth = fb.getAuth(app);
-    await fb.setPersistence(auth, fb.indexedDBLocalPersistence).catch(() => fb.setPersistence(auth, fb.browserLocalPersistence));
-    try {
-      db = fb.initializeFirestore(app, {localCache: fb.persistentLocalCache({tabManager: fb.persistentSingleTabManager()})});
-    } catch (e) {
-      db = fb.initializeFirestore(app, {});
+export const cloud = !!supabaseConfig;
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const del = k => { try { localStorage.removeItem(k); } catch (e) {} };
+export const newId = () => crypto.randomUUID ? crypto.randomUUID()
+  : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+
+let sb, on, role = "local", children = [], childId = null, email = "", channel, sending = null, pairing = false;
+
+function localEvents() {
+  let ev = get("gq-events", null);
+  if (ev) return ev;
+  const old = get("gq-state", null);   // progress saved by the earlier version
+  ev = old && Array.isArray(old.tasks) ? [{id: newId(), role: "parent", type: "import", payload: {state: migrate(old)}, ts: 1}] : [];
+  put("gq-events", ev);
+  return ev;
+}
+const mine = () => get("gq-outbox", []).filter(e => e.child_id === childId);
+function emit() {
+  const seen = new Map();
+  if (childId) for (const e of [...get("gq-cache-" + childId, []), ...mine()]) if (!seen.has(e.id)) seen.set(e.id, e);
+  on.onEvents([...seen.values()].map(e => ({id: e.id, role: e.role, type: e.type, payload: e.payload, ts: Date.parse(e.ts), at: Date.parse(e.created_at || e.ts),
+    seq: e.created_at ? Date.parse(e.created_at) : 1e15 + Date.parse(e.ts)})));
+}
+const session = () => on.onSession({role, children, childId, email});
+
+export async function add(e) {
+  if (!cloud) { const ev = localEvents(); ev.push(e); put("gq-events", ev); on.onStatus("Saved on this device."); return; }
+  if (!childId) { on.onStatus("Add your child first."); return; }
+  put("gq-outbox", [...get("gq-outbox", []), {id: e.id, child_id: childId, role: e.role, type: e.type, payload: e.payload, ts: new Date(e.ts).toISOString()}]);
+  await flush();
+}
+function flush() {
+  if (sending) return sending.then(() => get("gq-outbox", []).length && navigator.onLine ? flush() : null);
+  sending = (async () => {
+    for (const row of get("gq-outbox", [])) {
+      const {error} = await sb.from("events").insert(row);
+      if (error && error.code !== "23505") {          // 23505: the server already has it
+        if (error.code !== "42501") { on.onStatus("Saved on this device. Will sync when online."); return; }
+        on.onStatus("The server did not allow that change.");
+      } else {
+        const k = "gq-cache-" + row.child_id;
+        if (!error) put(k, [...get(k, []), {...row, created_at: new Date().toISOString()}]);
+        on.onStatus("Saved and synced.");
+      }
+      put("gq-outbox", get("gq-outbox", []).filter(x => x.id !== row.id));
     }
-  } catch (e) { onError(e.message); return; }
-  fb.onAuthStateChanged(auth, user => {
-    if (unsub) { unsub(); unsub = null; }
-    if (!user) { ref = null; onUser(null); return; }
-    onUser({email: user.email, uid: user.uid});
-    ref = fb.doc(db, "users", user.uid, "state", "main");
-    unsub = fb.onSnapshot(ref, {includeMetadataChanges: true},
-      snap => onState(snap.exists() ? snap.data() : null, snap.metadata),
-      err => onError(err.message));
-  });
+  })().finally(() => { sending = null; });
+  return sending;
+}
+async function pull() {
+  if (!childId) return emit();
+  const id = childId, all = [];
+  for (let from = 0; ; from += 1000) {
+    const {data, error} = await sb.from("events").select("*").eq("child_id", id).order("created_at").order("id").range(from, from + 999);
+    if (error) { on.onStatus("Offline. Showing the last saved copy."); return emit(); }
+    all.push(...data);
+    if (data.length < 1000) break;
+  }
+  if (id !== childId) return;
+  put("gq-cache-" + id, all);
+  emit();
+}
+async function watch() {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  emit();
+  if (!childId) return;
+  channel = sb.channel("events-" + childId)
+    .on("postgres_changes", {event: "INSERT", schema: "public", table: "events", filter: "child_id=eq." + childId}, () => pull())
+    .subscribe();
+  await flush();
+  await pull();
+}
+async function route(s) {
+  if (pairing) return;
+  if (!s) { role = "none"; childId = null; children = []; session(); return watch(); }
+  if (s.user.is_anonymous) {                                   // a child's device
+    const {data, error} = await sb.from("devices").select("child_id").eq("user_id", s.user.id);
+    childId = error ? get("gq-device-child", null) : data[0]?.child_id || null;
+    if (childId) put("gq-device-child", childId); else del("gq-device-child");
+    role = childId ? "child" : "none"; children = [];
+  } else {
+    role = "parent"; email = s.user.email;
+    const {data, error} = await sb.from("children").select("id,name,avatar").order("created_at");
+    children = error ? get("gq-children", []) : data;
+    put("gq-children", children);
+    const want = get("gq-child", null);
+    childId = (children.find(c => c.id === want) || children[0])?.id || null;
+  }
+  session();
+  await watch();
 }
 
-// Progress saved on this device before sync was set up (used once, to start the family account).
-export function localData() {
-  try { return JSON.parse(localStorage.getItem(LS) || "null"); } catch (e) { return null; }
+export async function start(callbacks) {
+  on = callbacks;
+  if (!cloud) { session(); on.onEvents(localEvents()); return; }
+  try {
+    const {createClient} = await import("./vendor/supabase.js");
+    sb = createClient(supabaseConfig.url, supabaseConfig.key);
+  } catch (e) { on.onStatus("Sync problem: " + e.message); return; }
+  let last;
+  sb.auth.onAuthStateChange((_, s) => setTimeout(() => {   // no Supabase calls inside the callback itself
+    const who = s?.user.id || "";
+    if (who === last) return;
+    last = who; route(s);
+  }, 0));
+  const refresh = async () => {
+    if (!childId || document.hidden) return;
+    if (role === "child") {                                   // has the parent disconnected this device?
+      const {data, error} = await sb.from("devices").select("child_id");
+      if (!error && !data.length) { del("gq-device-child"); del("gq-cache-" + childId); del("gq-outbox"); role = "none"; childId = null; session(); return watch(); }
+    }
+    await flush(); await pull();
+  };
+  addEventListener("online", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  setInterval(refresh, 60000);
 }
 
-export function save(state) {
-  if (!cloud) { localStorage.setItem(LS, JSON.stringify(state)); return Promise.resolve(); }
-  if (!ref) return Promise.reject(new Error("Not signed in"));
-  return fb.setDoc(ref, state);
+const ok = ({data, error}) => { if (error) throw error; return data; };
+export const signIn = async (e, p) => ok(await sb.auth.signInWithPassword({email: e, password: p}));
+export const signUp = async (e, p) => !!ok(await sb.auth.signUp({email: e, password: p, options: {emailRedirectTo: location.href}})).session;
+export const reset = async e => ok(await sb.auth.resetPasswordForEmail(e, {redirectTo: location.href}));
+export async function signOut() {
+  await sb.auth.signOut({scope: "local"});
+  for (const k of Object.keys(localStorage)) if (/^gq-(cache-|child|children|device-child|outbox)/.test(k)) del(k);
 }
-export const signIn = (e, p) => fb.signInWithEmailAndPassword(auth, e, p);
-export const signUp = (e, p) => fb.createUserWithEmailAndPassword(auth, e, p);
-export const reset = e => fb.sendPasswordResetEmail(auth, e);
-export const signOut = () => cloud ? fb.signOut(auth) : Promise.resolve();
+export async function pair(code) {
+  pairing = true;
+  try {
+    let {data: {session: s}} = await sb.auth.getSession();
+    if (!s || !s.user.is_anonymous) s = ok(await sb.auth.signInAnonymously()).session;
+    if (!ok(await sb.rpc("redeem_code", {c: code}))) throw new Error("That code is wrong or too old. Ask for a new one.");
+    pairing = false;
+    await route(s);
+  } finally { pairing = false; }
+}
+export async function selectChild(id) { childId = id; put("gq-child", id); session(); await watch(); }
+export async function addChild(name, avatar, age) {
+  const first = !children.length;
+  const c = ok(await sb.from("children").insert({name, avatar}).select("id,name,avatar").single());
+  children.push(c); put("gq-children", children);
+  childId = c.id; put("gq-child", c.id);
+  const before = first ? localEvents() : [];         // bring along what this device already had
+  const now = Date.now(), ev = (type, payload, i) => ({id: newId(), role: "parent", type, payload, ts: now + i});
+  if (before.length) await add(ev("import", {state: build(before)}, 0));
+  await add(ev("config", {name, age}, 1));
+  session(); await watch();
+}
+export const createCode = async id => ok(await sb.rpc("create_code", {cid: id}));
+export const devices = async () => ok(await sb.from("devices").select("user_id,child_id"));
+export const removeDevice = async uid => ok(await sb.from("devices").delete().eq("user_id", uid));
