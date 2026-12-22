@@ -2,7 +2,7 @@ import * as store from "./store.js";
 import * as bolt from "./bolt.js";
 import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,weekStars} from "./logic.js";
 {
-const AREAS={mind:["Mind","var(--mind)"],body:["Body","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
+const AREAS={mind:["Mind","var(--mind)"],body:["Body & health","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
 const MOODS=[["great","Great","#8fd3c7","😄"],["good","Good","#a9c6ff","🙂"],["okay","Okay","#ffe08a","😐"],["low","Low","#c9c3ff","😔"],["upset","Upset","#ffb3b5","😢"]];
 // levels count good days (at most one a day), so they take about a year and cannot be farmed
 const LEVELS=[["Seed",0],["Sprout",10],["Explorer",30],["Builder",60],["Trailblazer",100],["Leader",160],["Mentor",250]];

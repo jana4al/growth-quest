@@ -27,8 +27,8 @@ const tid=(time,days)=>"d"+time.replace(":","")+days.replace(/[^a-z0-9]/g,"");
 const R_=(time,t,sub,area,days,must=false)=>({id:tid(time,days),time,t,sub,area,pts:2,kind:"star",days,must});
 const G_=(time,t,sub,area,days)=>({id:tid(time,days),time,t,sub,area,pts:0,kind:"grow",days,must:false});
 const TASKS=()=>[
- R_("06:45","Morning routine, then English class","Make bed · brush and wash · get dressed · ready by 7:00 · breakfast after class","home","w:1,3,5",true),
- R_("07:00","Morning routine","Make bed · brush and wash · get dressed · breakfast","home","w:0,2,4,6",true),
+ R_("06:45","Morning routine, then English class","Make bed · brush and wash · get dressed · ready by 7:00 · breakfast after class","body","w:1,3,5",true),
+ R_("07:00","Morning routine","Make bed · brush and wash · get dressed · breakfast","body","w:0,2,4,6",true),
  R_("16:30","Homework","Then tell 3 things I learned without looking","mind","w:1,2,3,5",true),
  R_("16:30","Homework and maths homework","Then tell 3 things I learned without looking","mind","w:4",true),
  G_("17:00","Play outside","60 minutes: run, bike or ball games","body","w:0,1,5,6"),
@@ -44,14 +44,15 @@ const TASKS=()=>[
  G_("15:00","Slow chess game","With Mom or Dad, then find one moment to remember","mind","w:6"),
  G_("11:00","Call or visit a grandparent","","heart","w:0"),
  G_("15:00","Brain time","Maths sprint and 3 chess puzzles","mind","w:0"),
- R_("19:00","Set or clear the table","","home","all"),
+ R_("19:00","Set or clear the table","","home","weekend"),
+ G_("19:05","Healthy habits","Drink water · eat a fruit or vegetable · wash hands before food","body","all"),
  R_("19:45","Bedtime routine","Bath · brush teeth · pyjamas · bag ready · lights out on time","body","all",true),
  G_("20:30","Kind act and 3 good things","Tell Mom or Dad","heart","all")];
 const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer",50],["Board game night, my pick",60],["Library or bookshop trip",100],["New puzzle or chess book",150],["Friend over to play",150],["Day out with Mom or Dad",300],["Big Lego or puzzle set fund",500]].map(([t,c],i)=>({id:"r"+i,t,c}));
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
 const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,good:{},
- tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},weekGoal:50,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{}});
+ tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)>=5)return Object.assign(DEF(),o);
@@ -81,6 +82,13 @@ function finish(S,day,t,ts){unredo(S,day,t.id);if(list(S.done,day).includes(t.id
 function weekStars(S,d){const m=monday(d);let n=0;for(let i=0;i<7;i++){const k=key(addD(m,i)),done=S.done[k]||[],own=S.own[k]||[];
  S.tasks.forEach(t=>{if(t.kind=="star"&&done.includes(t.id))n+=(+t.pts||0)+(own.includes(t.id)?OWN:0)})}return n}
 
+// health habits, added once to lists saved before they existed; later parent edits win
+export const HEALTH_FROM=Date.parse("2026-12-22T05:01:41Z");
+function addHealth(S){if(S.health)return S;S.health=1;
+ S.tasks.forEach(t=>{if(t.t.startsWith("Morning routine")&&t.area=="home")t.area="body";if(t.t=="Set or clear the table"&&t.days=="all")t.days="weekend"});
+ if(!S.tasks.some(t=>t.t=="Healthy habits"))S.tasks.push(TASKS().find(t=>t.t=="Healthy habits"));
+ if(S.weekGoal==50)S.weekGoal=40;return S}
+
 // e = {id, role:"parent"|"child", type, payload, ts, at}. "at" is when the server got it.
 export function apply(S,e){
  const p=e.payload||{},ts=e.ts,child=e.role=="child",find=(a,id)=>a.find(x=>x.id==id);
@@ -89,7 +97,7 @@ export function apply(S,e){
  const childMay=["tick","claim","mood","goal","refl","hard","math","chess","calm","ask_reward","cancel_req","jar","ask_withdraw"];
  if(child&&!childMay.includes(e.type))return S;
  switch(e.type){
- case "import":{const n=migrate(JSON.parse(JSON.stringify(p.state)));n.rewards.forEach(r=>{if(r.t=="Big Lego or puzzle set fund"&&r.c==800)r.c=500});return n}
+ case "import":{const n=migrate(JSON.parse(JSON.stringify(p.state)));n.rewards.forEach(r=>{if(r.t=="Big Lego or puzzle set fund"&&r.c==800)r.c=500});return (e.at||ts)>=HEALTH_FROM?addHealth(n):n}
  case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pin","pinH","pinSalt"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
  case "config":["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
  case "tick":{const t=find(S.tasks,p.task);if(!t||stale(p.day))break;
@@ -143,6 +151,11 @@ export function apply(S,e){
  }
  return S;
 }
-export const build=events=>[...events].sort((a,b)=>(a.seq??a.ts)-(b.seq??b.ts)||a.ts-b.ts||a.id.localeCompare(b.id)).reduce((S,e)=>{try{return apply(S,e)}catch(x){return S}},DEF());
+export function build(events){
+ const order=e=>e.seq??e.ts,list=[...events].sort((a,b)=>order(a)-order(b)||a.ts-b.ts||a.id.localeCompare(b.id));
+ let S=DEF();
+ for(const e of list){if(order(e)>=HEALTH_FROM)S=addHealth(S);try{S=apply(S,e)}catch(x){}}
+ return addHealth(S);
+}
 
 export {uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,dayOk,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,migrate,weekStars};
