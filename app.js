@@ -1,4 +1,5 @@
 import * as store from "./store.js";
+import * as bolt from "./bolt.js";
 import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
@@ -125,7 +126,7 @@ function render(){
  $("payInt").disabled=S.intWeek==wkk||S.save<1;
  const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(S,t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
  $("grads").innerHTML=ready6.map(([t,[a,b]])=>`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
- renderChess();renderMath();
+ renderChess();renderMath();bolt.render();
  edit();
 }
 
@@ -337,6 +338,7 @@ function onSession(x){
  $("signOut").hidden=role!="parent";
  if(role=="parent"){$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
+bolt.init({el:$("bolt"),state:()=>S,kid,save:r=>dispatch("chess",{bolt:1,...r})});
 render();
 store.start({
  onSession,
