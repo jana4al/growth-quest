@@ -77,7 +77,7 @@ function render(){
  $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(v[0])} says</b><p>${esc(v[1])}</p></div>`;
  const recent=S.notes.filter(n=>now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
  $("notes").hidden=!recent.length&&!ans.length;
- $("notes").innerHTML=(ans.length?`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join(""):"")+(recent.length?`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}</p>`).join(""):"");
+ $("notes").innerHTML=(ans.length?`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join(""):"")+(recent.length?`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}</p>`).join(""):"");
  // point goals: this week and one dream reward
  const got=weekStars(S,now),goal=Math.max(1,+S.weekGoal||50),dr=S.rewards.find(r=>r.id==S.dream);
  // pace = average of the last two full weeks that had stars, otherwise the weekly goal
@@ -274,7 +274,7 @@ $("saveHard").onclick=()=>{toast("Saved. One step at a time.");dispatch("hard",{
 const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value}))};
 pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");
 $("sendNote").onclick=()=>{const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
- $("nText").value="";$("nPts").value=0;toast("Note sent");dispatch("note",{t,p})};
+ $("nText").value="";$("nPts").value=0;toast(p?`Note sent with +${p} ★`:"Note sent");dispatch("note",{t,p})};
 $("payInt").onclick=()=>dispatch("interest",{week:weekKey(new Date())});
 $("grads").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;toast("Graduated! This habit is now part of who he is.");dispatch("graduate",{task:b.dataset.g})};
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -404,7 +404,7 @@ store.start({
   if(role=="child"&&was.had){const a=S.answers[0];
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
    else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
-   else if(is.note>was.note)toast("💌 A note from Mom or Dad is on Today.");
+   else if(is.note>was.note){const gift=S.notes.filter(n=>n.ts>was.note).reduce((a,n)=>a+(n.p||0),0);toast(gift?`💌 A note from Mom or Dad, with +${gift} ★!`:"💌 A note from Mom or Dad is on Today.")}
    else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
    else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
   gate();render()},
