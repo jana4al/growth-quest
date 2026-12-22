@@ -16,8 +16,13 @@ function addLog(S,ts,t,p,unit="★"){S.log.unshift({ts,t,p,u:unit});S.log=S.log.
 function dayOk(S,d){const ts=dayTasks(S,d);if(!ts.length)return false;const dn=S.done[key(d)]||[];return ts.filter(t=>dn.includes(t.id)).length/ts.length>=.8}
 function goodDays(S,d){let n=0;const m=monday(d);for(let i=0;i<7;i++)if(S.good[key(addD(m,i))])n++;return n}
 const goodTotal=S=>Object.keys(S.good).length;
+// stars he earned (not refunds, jar moves or interest). Levels use the total, so spending never lowers a level
+function earn(S,n){S.pts+=n;S.earned+=n}
+// levels used to count good days (10, 30, 60...). Same steps times 10, so nobody loses a level in the change
+export const LEVELS_FROM=Date.parse("2026-12-22T05:45:00Z");
+function starLevels(S){if(S.lvl)return S;S.lvl=1;S.earned=Math.max(S.earned,goodTotal(S)*10);return S}
 function updateGood(S,d,ts){const k=key(d);if(dayOk(S,d))S.good[k]=1;else delete S.good[k];
- const wk=weekKey(d);if(goodDays(S,d)>=5&&!S.weekPaid[wk]){S.weekPaid[wk]=1;S.pts+=10;addLog(S,ts,"Great week: 5 good days",10)}}
+ const wk=weekKey(d);if(goodDays(S,d)>=5&&!S.weekPaid[wk]){S.weekPaid[wk]=1;earn(S,10);addLog(S,ts,"Great week: 5 good days",10)}}
 const minus60=v=>{const [h,m]=String(v||"0:0").split(":").map(Number);const t=((h*60+m-60)%1440+1440)%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
 function mustDone(S,d){const cut=minus60(S.bed),ms=dayTasks(S,d).filter(t=>t.must&&t.time<cut&&t.id!="d1945all"&&!/bedtime/i.test(t.t)),dn=S.done[key(d)]||[];return [ms.filter(t=>dn.includes(t.id)).length,ms.length]}
 function rate(S,t){let sch=0,dn=0,ow=0;for(let i=1;i<=42;i++){const x=addD(new Date(),-i);if(!onDay(t,x))continue;sch++;if((S.done[key(x)]||[]).includes(t.id))dn++;if((S.own[key(x)]||[]).includes(t.id))ow++}return [dn,sch,ow]}
@@ -51,7 +56,7 @@ const TASKS=()=>[
 const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer",50],["Board game night, my pick",60],["Library or bookshop trip",100],["New puzzle or chess book",150],["Friend over to play",150],["Day out with Mom or Dad",300],["Big Lego or puzzle set fund",500]].map(([t,c],i)=>({id:"r"+i,t,c}));
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
-const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,save:0,give:0,good:{},
+const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,earned:0,lvl:0,save:0,give:0,good:{},
  tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
@@ -72,11 +77,11 @@ const list=(map,k)=>map[k]||[];
 const put=(map,k,arr)=>{if(arr.length)map[k]=arr;else delete map[k]};
 const bad=k=>typeof k!="string"||!/^\d{4}-\d\d-\d\d$/.test(k);
 function confirmOwn(S,day,t,ts){put(S.ownAsk,day,list(S.ownAsk,day).filter(x=>x!=t.id));
- if(!list(S.own,day).includes(t.id)){put(S.own,day,[...list(S.own,day),t.id]);S.pts+=OWN;addLog(S,ts,"On my own: "+t.t,OWN)}}
+ if(!list(S.own,day).includes(t.id)){put(S.own,day,[...list(S.own,day),t.id]);earn(S,OWN);addLog(S,ts,"On my own: "+t.t,OWN)}}
 
 function unredo(S,day,id){if(S.redo[day]){delete S.redo[day][id];if(!Object.keys(S.redo[day]).length)delete S.redo[day]}}
 function finish(S,day,t,ts){unredo(S,day,t.id);if(list(S.done,day).includes(t.id))return;const v=t.kind=="star"?num(t.pts):0;
- put(S.done,day,[...list(S.done,day),t.id]);S.pts+=v;addLog(S,ts,t.t,v);updateGood(S,new Date(day+"T12:00"),ts)}
+ put(S.done,day,[...list(S.done,day),t.id]);earn(S,v);addLog(S,ts,t.t,v);updateGood(S,new Date(day+"T12:00"),ts)}
 
 // stars from tasks in the week of d (spending does not reduce it)
 function weekStars(S,d){const m=monday(d);let n=0;for(let i=0;i<7;i++){const k=key(addD(m,i)),done=S.done[k]||[],own=S.own[k]||[];
@@ -97,7 +102,7 @@ export function apply(S,e){
  const childMay=["tick","claim","mood","goal","refl","hard","math","chess","calm","ask_reward","cancel_req","jar","ask_withdraw"];
  if(child&&!childMay.includes(e.type))return S;
  switch(e.type){
- case "import":{const n=migrate(JSON.parse(JSON.stringify(p.state)));n.rewards.forEach(r=>{if(r.t=="Big Lego or puzzle set fund"&&r.c==800)r.c=500});return (e.at||ts)>=HEALTH_FROM?addHealth(n):n}
+ case "import":{const n=migrate(JSON.parse(JSON.stringify(p.state)));if(p.state?.earned==null)n.earned=num(n.pts)+num(n.save)+num(n.give);n.rewards.forEach(r=>{if(r.t=="Big Lego or puzzle set fund"&&r.c==800)r.c=500});return (e.at||ts)>=HEALTH_FROM?addHealth(n):n}
  case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pin","pinH","pinSalt"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
  case "config":["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
  case "tick":{const t=find(S.tasks,p.task);if(!t||stale(p.day))break;
@@ -106,7 +111,7 @@ export function apply(S,e){
    if(has)break;if(p.on&&!wait){put(S.pending,p.day,[...list(S.pending,p.day),t.id]);unredo(S,p.day,t.id)}else if(!p.on){drop(S.pending);drop(S.ownAsk);drop(S.told)}break}
   if(p.on&&!has){drop(S.pending);finish(S,p.day,t,ts)}
   else if(!p.on){drop(S.pending);if(!has){drop(S.ownAsk);break}
-   const mine=list(S.own,p.day).includes(t.id),back=(t.kind=="star"?num(t.pts):0)+(mine?OWN:0);if(S.pts<back)break;S.pts-=back;addLog(S,ts,"Undo: "+t.t,-back);
+   const mine=list(S.own,p.day).includes(t.id),back=(t.kind=="star"?num(t.pts):0)+(mine?OWN:0);if(S.pts<back)break;earn(S,-back);addLog(S,ts,"Undo: "+t.t,-back);
    drop(S.done);drop(S.own);drop(S.ownAsk);updateGood(S,new Date(p.day+"T12:00"),ts)}
   break}
  case "approve":{if(bad(p.day)||!list(S.pending,p.day).includes(p.task))break;const t=find(S.tasks,p.task);
@@ -117,7 +122,7 @@ export function apply(S,e){
   const rest=list(S.ownAsk,p.day).filter(x=>x!=t.id),told=list(S.told,p.day).filter(x=>x!=t.id);put(S.ownAsk,p.day,p.on?[...rest,t.id]:rest);put(S.told,p.day,p.on?told:[...told,t.id]);break}
  case "confirm":{const t=find(S.tasks,p.task);if(bad(p.day))break;
   if(p.yes&&t){if(list(S.done,p.day).includes(t.id))confirmOwn(S,p.day,t,ts)}
-  else if(p.remove&&t){if(list(S.own,p.day).includes(t.id)&&S.pts>=OWN){put(S.own,p.day,list(S.own,p.day).filter(x=>x!=t.id));S.pts-=OWN;addLog(S,ts,"Removed bonus: "+t.t,-OWN)}}
+  else if(p.remove&&t){if(list(S.own,p.day).includes(t.id)&&S.pts>=OWN){put(S.own,p.day,list(S.own,p.day).filter(x=>x!=t.id));earn(S,-OWN);addLog(S,ts,"Removed bonus: "+t.t,-OWN)}}
   else put(S.ownAsk,p.day,list(S.ownAsk,p.day).filter(x=>x!=p.task));break}
  case "mood":if(!stale(p.day)){if(p.v&&S.mood[p.day]!=p.v)delete S.heard[p.day];if(p.v)S.mood[p.day]=p.v;else delete S.mood[p.day]}break;
  case "goal":if(p.dream!==undefined){S.dream=String(p.dream);break}if(!bad(p.week))S.goals[p.week]={goal:p.goal,when:p.when,then:p.then,done:!!p.done};break;
@@ -146,7 +151,7 @@ export function apply(S,e){
  case "withdraw":{const a=Math.min(num(p.a),S.save);if(!a)break;S.save-=a;S.pts+=a;addLog(S,ts,"Took from save jar",a);break}
  case "use_give":if(S.give>=100){S.give-=100;addLog(S,ts,"Give jar: good deed chosen",0)}break;
  case "interest":{if(bad(p.week)||S.intWeek==p.week||S.save<1)break;const i=Math.ceil(S.save*.1);S.save+=i;S.intWeek=p.week;addLog(S,ts,"Save jar interest",i);break}
- case "note":{const t=String(p.t||"");if(!t)break;S.notes.unshift({ts,t});S.notes=S.notes.slice(0,60);S.pts+=num(p.p);addLog(S,ts,"Note: "+t,num(p.p));break}
+ case "note":{const t=String(p.t||"");if(!t)break;S.notes.unshift({ts,t});S.notes=S.notes.slice(0,60);earn(S,num(p.p));addLog(S,ts,"Note: "+t,num(p.p));break}
  case "graduate":{const t=find(S.tasks,p.task);if(!t)break;t.kind="grow";t.grad=true;addLog(S,ts,"Habit graduated: "+t.t,0);break}
  }
  return S;
@@ -154,8 +159,8 @@ export function apply(S,e){
 export function build(events){
  const order=e=>e.seq??e.ts,list=[...events].sort((a,b)=>order(a)-order(b)||a.ts-b.ts||a.id.localeCompare(b.id));
  let S=DEF();
- for(const e of list){if(order(e)>=HEALTH_FROM)S=addHealth(S);try{S=apply(S,e)}catch(x){}}
- return addHealth(S);
+ for(const e of list){if(order(e)>=HEALTH_FROM)S=addHealth(S);if(order(e)>=LEVELS_FROM)S=starLevels(S);try{S=apply(S,e)}catch(x){}}
+ return starLevels(addHealth(S));
 }
 
 export {uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,dayOk,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,migrate,weekStars};

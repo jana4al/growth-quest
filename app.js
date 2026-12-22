@@ -1,11 +1,12 @@
 import * as store from "./store.js";
 import * as bolt from "./bolt.js";
-import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,weekStars} from "./logic.js";
+import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,rate,fmt12,DEF,weekStars} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body & health","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
 const MOODS=[["great","Great","#8fd3c7","😄"],["good","Good","#a9c6ff","🙂"],["okay","Okay","#ffe08a","😐"],["low","Low","#c9c3ff","😔"],["upset","Upset","#ffb3b5","😢"]];
-// levels count good days (at most one a day), so they take about a year and cannot be farmed
-const LEVELS=[["Seed",0],["Sprout",10],["Explorer",30],["Builder",60],["Trailblazer",100],["Leader",160],["Mentor",250]];
+// levels count all stars ever earned. About 50 a week is normal and 82 is a perfect week without extra gifts,
+// so the top takes about a year (7 months at the very fastest)
+const LEVELS=[["Seed",0],["Sprout",100],["Explorer",300],["Builder",600],["Trailblazer",1000],["Leader",1600],["Mentor",2500]];
 const VOICES=[
  ["Coach","Champions train on ordinary days. Pick one thing today and do it a little better than last time."],
  ["Teacher","After homework, close the book and say 3 things you learned. Remembering is what makes it stick."],
@@ -43,13 +44,13 @@ function dispatch(type,payload={}){if(role=="parent"&&!childId){toast("Add your 
  e.seq=role=="local"?undefined:1e15+e.ts;
  events.push(e);const before=Object.keys(S.weekPaid).length;S=build(events);if(Object.keys(S.weekPaid).length>before)toast("Great week! 5 good days, +10 ★");
  render();store.add(e)}
-function level(){let i=0,g=goodTotal(S);LEVELS.forEach((l,j)=>{if(g>=l[1])i=j});return i}
+function level(){let i=0,g=S.earned;LEVELS.forEach((l,j)=>{if(g>=l[1])i=j});return i}
 function ownWeek(){let d=0,o=0;const m=monday(new Date());for(let i=0;i<7;i++){const x=addD(m,i);if(x>new Date())break;const k=key(x),dn=S.done[k]||[],ow=S.own[k]||[];S.tasks.forEach(t=>{if(t.kind=="star"&&dn.includes(t.id)){d++;if(ow.includes(t.id))o++}})}return [o,d]}
 function sleepNeed(a){return a<=5?[10,13]:a<=12?[9,12]:[8,10]}
 function sleepHrs(){const [bh,bm]=S.bed.split(":").map(Number),[wh,wm]=S.wake.split(":").map(Number);let m=(wh*60+wm)-(bh*60+bm);if(m<=0)m+=1440;return m/60}
 
 function hill(){
- const li=level(),n=LEVELS.length,next=LEVELS[li+1],g=goodTotal(S),frac=next?(g-LEVELS[li][1])/(next[1]-LEVELS[li][1]):0;
+ const li=level(),n=LEVELS.length,next=LEVELS[li+1],g=S.earned,frac=next?(g-LEVELS[li][1])/(next[1]-LEVELS[li][1]):0;
  const pts=LEVELS.map((l,i)=>[60+i*(880/(n-1)),205-i*26]);
  const p=pts[li],q=pts[Math.min(li+1,n-1)],me=[p[0]+(q[0]-p[0])*frac,p[1]+(q[1]-p[1])*frac];
  $("hill").innerHTML=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb2ff"/><stop offset="1" stop-color="#cfe2ff"/></linearGradient></defs>
@@ -61,7 +62,7 @@ function hill(){
  <path d="M${pts.map(x=>x.join(" ")).join(" L")}" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>
  ${pts.map((x,i)=>`<g transform="translate(${x[0]} ${x[1]})"><line y1="0" y2="-34" stroke="#17203a" stroke-width="3"/><path d="M0 -34 L26 -27 L0 -20Z" fill="${i<=li?"#ff5a5f":"#fff"}"/><circle r="7" fill="${i<=li?"#ffc93c":"#fff"}" stroke="#17203a" stroke-width="2"/><text y="24" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="17" fill="#fff">${LEVELS[i][0]}</text></g>`).join("")}
  <g transform="translate(${me[0]} ${me[1]-14})"><ellipse cy="14" rx="14" ry="4" fill="#17203a" opacity=".3"/><rect x="-9" y="-6" width="18" height="20" rx="7" fill="#ff7a2f"/><circle cy="-15" r="10" fill="#f5c9a0"/><path d="M-10 -18 Q0 -30 10 -18Z" fill="#17203a"/></g>`;
- $("lvlTxt").textContent=next?`${next[1]-g} good ${next[1]-g==1?"day":"days"} to ${next[0]}. Only race your past self.`:"Top of the mountain. Now help someone else climb.";
+ $("lvlTxt").textContent=next?`${g} stars earned. ${next[1]-g} more to ${next[0]}. Spending stars never moves you back.`:"Top of the mountain. Now help someone else climb.";
 }
 
 let shownDay=key(new Date());
@@ -140,7 +141,7 @@ function render(){
  const mx=Math.max(7,...Object.values(wk));
  $("areas").innerHTML=Object.entries(AREAS).map(([k2,a])=>`<div class="bar3" style="--c:${a[1]}"><span>${a[0]}</span><div class="bar"><i style="width:${wk[k2]/mx*100}%"></i></div><b>${wk[k2]}</b></div>`).join("");
  $("moodWeek").innerHTML=Array.from({length:7},(_,i)=>{const x=addD(monday(now),i),m=MOODS.find(z=>z[0]==S.mood[key(x)]);return `<div><i aria-hidden="true">${m?m[3]:""}</i>${x.toLocaleDateString(undefined,{weekday:"short"})}<br>${m?m[1]:"–"}</div>`}).join("");
- $("levels").innerHTML=LEVELS.map((l,i)=>`<div class="bar3" style="--c:${i<=level()?"var(--coral)":"var(--line)"}"><span>${l[0]}</span><div class="bar"><i style="width:${Math.min(100,goodTotal(S)/Math.max(1,l[1])*100)}%"></i></div><b>${l[1]}</b></div>`).join("");
+ $("levels").innerHTML=LEVELS.map((l,i)=>`<div class="bar3" style="--c:${i<=level()?"var(--coral)":i==level()+1?"var(--sun)":"var(--line)"}"><span>${l[0]}</span><div class="bar"><i style="width:${Math.min(100,S.earned/Math.max(1,l[1])*100)}%"></i></div><b>${l[1]}</b></div>`).join("");
  $("log").innerHTML=S.log.map(l=>`<li><span>${esc(l.t)}<br><span class="tag">${new Date(l.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="p ${l.p<0?"neg":""}">${l.p?(l.p>0?"+":"")+esc(l.p)+" "+esc(l.u||"★"):""}</span></li>`).join("")||`<li class="note">Stars and notes show here.</li>`;
  const wkk=weekKey(now),r=S.refl[wkk]||{},g=S.goals[wkk]||{};
  $("weekLbl").textContent="Week of "+new Date(wkk+"T12:00").toLocaleDateString(undefined,{month:"long",day:"numeric"});
