@@ -24,7 +24,7 @@ const VOICES=[
  ["Teacher","Sleep is when your brain saves what you learned. Lights out on time is part of studying."]];
 const PRAISE=["You did it even though it was boring. That's discipline.","You kept your promise to yourself.","Done. That's how habits get built.","You stuck with it. Nice effort.","Step by step. That's how it's done."];
 const MWF="w:1,3,5",TTSS="w:0,2,4,6",SCHOOLNIGHT="w:0,1,2,3,4";
-let asking="",typed="";
+let asking="",typed="",rmNote="";
 const REASONS=["Almost! One part is left.","Let's do it together.","I haven't seen it yet. Show me."];
 const RREASONS=["Let's plan it for the weekend.","Not today. Ask me tomorrow.","Let's talk about it first."];
 let S=DEF(),events=[],role="local",kids=[],childId=null,cur=new Date();
@@ -75,7 +75,7 @@ function render(){
  hill();
  const v=VOICES[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%VOICES.length];
  $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(v[0])} says</b><p>${esc(v[1])}</p></div>`;
- const recent=S.notes.filter(n=>now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
+ const recent=S.notes.filter(n=>!n.gone&&now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
  $("notes").hidden=!recent.length&&!ans.length;
  $("notes").innerHTML=(ans.length?`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join(""):"")+(recent.length?`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}</p>`).join(""):"");
  // point goals: this week and one dream reward
@@ -134,6 +134,11 @@ function render(){
  mb.innerHTML=!hasPin()?`<span>Child mode is off: anyone can change everything.</span><button class="sm" id="mbSet">Set a parent PIN</button>`:parent?`<span>Parent mode</span><button class="sm" id="mbLock">Lock (child mode)</button>`:`<span>${esc(S.name||"Explorer")}'s mode</span><button class="sm" id="mbPar">Parent</button>`;
  $("pinRemember").checked=remembered();
  $("rewards").innerHTML=S.rewards.map(r=>`<div class="item"><b>${esc(r.t)}</b><div class="row" style="justify-content:space-between"><span class="cost">${esc(r.c)} ★</span><button class="sm ${S.pts>=r.c?"go":""}" data-r="${esc(r.id)}" ${S.pts>=r.c?"":"disabled"}>${S.pts>=r.c?(kid()?"Ask for it":"Get it"):"Need "+(r.c-S.pts)}</button></div></div>`).join("");
+ // notes a parent sent in the last 7 days
+ const sent=S.notes.filter(n=>n.id&&!n.gone&&now-n.ts<7*864e5),sentToday=sent.filter(n=>key(new Date(n.ts))==key(now));
+ const rmAsk=sum=>`<span class="row">${sum?`<button type="button" class="sm go" data-rm="1">Remove, take back ${sum} ★</button><button type="button" class="sm" data-rm="0">Remove, he keeps ${sum} ★</button>`:`<button type="button" class="sm go" data-rm="1">Yes, remove</button>`}<button type="button" class="sm" data-rmask="">Back</button></span>`;
+ const sumOf=a=>a.reduce((x,n)=>x+(n.p||0),0);
+ $("sentNotes").innerHTML=sent.length?`<h3 style="margin-top:18px">Notes you sent</h3>`+sent.map(n=>`<div class="req"><span><b>${esc(n.t)}</b>${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}<br><span class="tag">${new Date(n.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span>${rmNote==n.id?rmAsk(n.p||0):`<button type="button" class="sm" data-rmask="${esc(n.id)}">Remove</button>`}</div>`).join("")+(sentToday.length>1?`<div class="req"><span><b>${sentToday.length} notes today</b></span>${rmNote=="today"?rmAsk(sumOf(sentToday)):`<button type="button" class="sm" data-rmask="today">Clear today's notes</button>`}</div>`:""):"";
  // growth
  const wk={mind:0,body:0,heart:0,home:0,money:0};
  for(let i=0;i<7;i++){const x=addD(now,-i),dd=S.done[key(x)]||[];S.tasks.forEach(t=>{if(dd.includes(t.id))wk[t.area]=(wk[t.area]||0)+1})}
@@ -275,6 +280,12 @@ const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]
 pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");
 $("sendNote").onclick=()=>{const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
  $("nText").value="";$("nPts").value=0;toast(p?`Note sent with +${p} ★`:"Note sent");dispatch("note",{t,p})};
+$("sentNotes").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.rmask!==undefined){rmNote=b.dataset.rmask;render();return}
+ const today=key(new Date()),ns=S.notes.filter(n=>n.id&&!n.gone&&(rmNote=="today"?key(new Date(n.ts))==today:n.id==rmNote)),sum=ns.reduce((a,n)=>a+(n.p||0),0),stars=b.dataset.rm=="1";
+ if(stars&&S.pts<sum){toast(`He has only ${S.pts} ★ left. Remove the note and let him keep the stars.`);return}
+ rmNote="";if(!ns.length)return render();
+ toast(ns.length>1?`${ns.length} notes removed`:"Note removed");dispatch("unnote",{ids:ns.map(n=>n.id),stars})};
 $("payInt").onclick=()=>dispatch("interest",{week:weekKey(new Date())});
 $("grads").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;toast("Graduated! This habit is now part of who he is.");dispatch("graduate",{task:b.dataset.g})};
 const copy=x=>JSON.parse(JSON.stringify(x));

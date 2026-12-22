@@ -152,7 +152,14 @@ export function apply(S,e){
  case "withdraw":{const a=Math.min(num(p.a),S.save);if(!a)break;S.save-=a;S.pts+=a;addLog(S,ts,"Took from save jar",a);break}
  case "use_give":if(S.give>=100){S.give-=100;addLog(S,ts,"Give jar: good deed chosen",0)}break;
  case "interest":{if(bad(p.week)||S.intWeek==p.week||S.save<1)break;const i=Math.ceil(S.save*.1);S.save+=i;S.intWeek=p.week;addLog(S,ts,"Save jar interest",i);break}
- case "note":{const t=String(p.t||"");if(!t)break;S.notes.unshift({ts,t,p:num(p.p)});S.notes=S.notes.slice(0,60);earn(S,num(p.p));addLog(S,ts,"Note: "+t,num(p.p));break}
+ case "note":{const t=String(p.t||"");if(!t)break;S.notes.unshift({id:e.id,ts,t,p:num(p.p)});S.notes=S.notes.slice(0,60);earn(S,num(p.p));addLog(S,ts,"Note: "+t,num(p.p));break}
+ // take notes back: with their stars, or hide the words and leave him the stars
+ case "unnote":{const ns=S.notes.filter(n=>n.id&&!n.gone&&Array.isArray(p.ids)&&p.ids.includes(n.id)),sum=ns.reduce((a,n)=>a+num(n.p),0);
+  if(!ns.length||(p.stars&&S.pts<sum))break;
+  for(const n of ns){const i=S.log.findIndex(l=>l.ts==n.ts&&l.t=="Note: "+n.t);
+   if(p.stars||!n.p){S.notes=S.notes.filter(x=>x!=n);if(i>=0)S.log.splice(i,1)}
+   else{n.gone=1;if(i>=0)S.log[i].t="Stars from Mom or Dad"}}
+  if(p.stars)earn(S,-sum);break}
  case "graduate":{const t=find(S.tasks,p.task);if(!t)break;t.kind="grow";t.grad=true;addLog(S,ts,"Habit graduated: "+t.t,0);break}
  }
  return S;
