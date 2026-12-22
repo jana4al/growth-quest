@@ -404,7 +404,7 @@ store.start({
   if(role=="child"&&was.had){const a=S.answers[0];
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
    else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
-   else if(is.note>was.note){const gift=S.notes.filter(n=>n.ts>was.note).reduce((a,n)=>a+(n.p||0),0);toast(gift?`💌 A note from Mom or Dad, with +${gift} ★!`:"💌 A note from Mom or Dad is on Today.")}
+   else if(is.note>was.note){const gift=S.notes.filter(n=>n.ts>was.note).reduce((a,n)=>a+(n.p||0),0);toast((gift?`💌 A note from Mom or Dad, with +${gift} ★!`:"💌 A note from Mom or Dad is on Today.")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
    else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
    else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
   gate();render()},

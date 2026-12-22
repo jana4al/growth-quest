@@ -83,9 +83,10 @@ function unredo(S,day,id){if(S.redo[day]){delete S.redo[day][id];if(!Object.keys
 function finish(S,day,t,ts){unredo(S,day,t.id);if(list(S.done,day).includes(t.id))return;const v=t.kind=="star"?num(t.pts):0;
  put(S.done,day,[...list(S.done,day),t.id]);earn(S,v);addLog(S,ts,t.t,v);updateGood(S,new Date(day+"T12:00"),ts)}
 
-// stars from tasks in the week of d (spending does not reduce it)
+// stars from tasks and parent notes in the week of d (spending does not reduce it)
 function weekStars(S,d){const m=monday(d);let n=0;for(let i=0;i<7;i++){const k=key(addD(m,i)),done=S.done[k]||[],own=S.own[k]||[];
- S.tasks.forEach(t=>{if(t.kind=="star"&&done.includes(t.id))n+=(+t.pts||0)+(own.includes(t.id)?OWN:0)})}return n}
+ S.tasks.forEach(t=>{if(t.kind=="star"&&done.includes(t.id))n+=(+t.pts||0)+(own.includes(t.id)?OWN:0)})}
+ const w=key(m);S.notes.forEach(x=>{if(x.p&&weekKey(new Date(x.ts))==w)n+=x.p});return n}
 
 // health habits, added once to lists saved before they existed; later parent edits win
 export const HEALTH_FROM=Date.parse("2026-12-22T05:01:41Z");
