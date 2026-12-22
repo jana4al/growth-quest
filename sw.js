@@ -1,4 +1,4 @@
-const CACHE = "gq-v14";
+const CACHE = "gq-v15";
 const SHELL = ["./", "index.html", "app.js", "store.js", "logic.js", "bolt.js", "chess.js", "maths.js", "config.js", "vendor/supabase.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });

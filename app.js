@@ -25,6 +25,7 @@ const PRAISE=["You did it even though it was boring. That's discipline.","You ke
 const MWF="w:1,3,5",TTSS="w:0,2,4,6",SCHOOLNIGHT="w:0,1,2,3,4";
 let asking="",typed="";
 const REASONS=["Almost! One part is left.","Let's do it together.","I haven't seen it yet. Show me."];
+const RREASONS=["Let's plan it for the weekend.","Not today. Ask me tomorrow.","Let's talk about it first."];
 let S=DEF(),events=[],role="local",kids=[],childId=null,cur=new Date();
 let parent=false,pinFails=0,pinWaitUntil=0,idleT;
 const hasPin=()=>!!(S.pinH||S.pin);
@@ -70,9 +71,9 @@ function render(){
  hill();
  const v=VOICES[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%VOICES.length];
  $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(v[0])} says</b><p>${esc(v[1])}</p></div>`;
- const recent=S.notes.filter(n=>now-n.ts<7*864e5).slice(0,2);
- $("notes").hidden=!recent.length;
- $("notes").innerHTML=`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}</p>`).join("");
+ const recent=S.notes.filter(n=>now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
+ $("notes").hidden=!recent.length&&!ans.length;
+ $("notes").innerHTML=(ans.length?`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join(""):"")+(recent.length?`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}</p>`).join(""):"");
  const md=S.mood[k];
  $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" aria-pressed="${md==m[0]}"><i aria-hidden="true">${m[3]}</i>${m[1]}</button>`).join("");
  $("moodNote").textContent=md=="low"||md=="upset"?"Thanks for telling. Try the calm steps below, then talk with Mom or Dad.":"All feelings are OK. Naming them helps you handle them.";
@@ -109,9 +110,11 @@ function render(){
   if(asking==c.day+"|"+c.id)return `<div class="req why"><span><b>Not yet: ${esc(c.t.t)}</b><br><span class="tag">What should he do? He will see this.</span></span><span class="row">${REASONS.map(x=>btn(x,`data-note="${esc(x)}"`)).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write it: your water bottle is missing" aria-label="What to fix" value="${esc(typed)}">${btn("Send",'data-send="1"',"go")}${btn("Back",'data-back-row="1"')}</span></div>`;
   return `<div class="req"><span><b>${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)}${self?" · says: did it without a reminder":""}</span></span><span class="row">${self?btn("Yes, by himself +"+(+c.t.pts+OWN),'data-yes="1" data-self="1"',"go")+btn("Yes, reminded +"+esc(c.t.pts),'data-yes="1"'):btn(st?"Yes +"+esc(c.t.pts):"Yes",'data-yes="1"',"go")}${btn("Not yet",'data-why="1"')}</span></div>`}).join("")+(ticks.length>1?`<div class="row" style="margin:6px 0"><button class="go" data-all>Yes to all (${ticks.length})</button></div>`:"");
  const typing=document.activeElement?.id=="whyIn";
- $("approvals").innerHTML=`<h2>Waiting for you</h2>`+tickRows+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No bonus</button></span></div>`).join("")+(S.req.length?S.req.map(q=>`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-no="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length||ticks.length?"":`<p class="note" style="margin:0">Nothing waiting. Ticked tasks, reward requests and save-jar requests show here.</p>`);
+ const feels=[0,1].map(i=>key(addD(now,-i))).filter(day=>["low","upset"].includes(S.mood[day])&&!S.heard[day]),full=S.give>=100;
+ const extra=feels.map(day=>`<div class="req feel"><span><b>${S.mood[day]=="upset"?"😢 He felt upset":"😔 He felt low"} ${day==key(now)?"today":"yesterday"}</b><br><span class="tag">Listen first: "That sounds hard. Tell me more."</span></span><button class="sm go" data-heard="${day}">We talked</button></div>`).join("")+(full?`<div class="req"><span><b>His give jar is full (${S.give} stars)</b><br><span class="tag">Choose a good deed or donation together.</span></span><button class="sm go" data-gave="1">We did it</button></div>`:""),nExtra=feels.length+(full?1:0);
+ $("approvals").innerHTML=`<h2>Waiting for you</h2>`+extra+tickRows+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No bonus</button></span></div>`).join("")+(S.req.length?S.req.map(q=>asking=="req|"+q.id?`<div class="req why"><span><b>Not yet: ${esc(q.t)}</b><br><span class="tag">Tell him why. He will see this.</span></span><span class="row">${RREASONS.map(x=>`<button class="sm" data-no="${esc(q.id)}" data-note="${esc(x)}">${x}</button>`).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write your reason" aria-label="Reason" value="${esc(typed)}"><button class="sm go" data-no="${esc(q.id)}" data-send="1">Send</button><button class="sm" data-back-row="1">Back</button></span></div>`:`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-ask="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length||ticks.length||nExtra?"":`<p class="note" style="margin:0">Nothing waiting. Ticked tasks, reward requests and save-jar requests show here.</p>`);
  if(typing&&$("whyIn"))$("whyIn").focus();
- $("navParent").innerHTML="Parent settings"+(S.req.length+claims.length+ticks.length?`<span class="badge">${S.req.length+claims.length+ticks.length}</span>`:"");
+ $("navParent").innerHTML="Parent settings"+(S.req.length+claims.length+ticks.length+nExtra?`<span class="badge">${S.req.length+claims.length+ticks.length+nExtra}</span>`:"");
  const mb=$("modeBar");mb.hidden=role!="local";mb.className=!hasPin()?"off":parent?"par":"kid";
  mb.innerHTML=!hasPin()?`<span>Child mode is off: anyone can change everything.</span><button class="sm" id="mbSet">Set a parent PIN</button>`:parent?`<span>Parent mode</span><button class="sm" id="mbLock">Lock (child mode)</button>`:`<span>${esc(S.name||"Explorer")}'s mode</span><button class="sm" id="mbPar">Parent</button>`;
  $("pinRemember").checked=remembered();
@@ -227,7 +230,13 @@ $("approvals").onclick=e=>{if(kid())return;
   if(d.backRow){asking="";render();return}
   const note=d.note||(d.send?typed.trim():"");asking="";typed="";
   dispatch("approve",{day:d.day,task:d.ap,yes:!!d.yes,own:!!d.self,note});if(!d.yes)toast("Sent back to him");return}const o=e.target.closest("[data-own]");if(o){dispatch("confirm",{day:o.dataset.day,task:o.dataset.own,yes:!!o.dataset.yes});return}
- const b=e.target.closest("[data-ok],[data-no]");if(!b)return;dispatch("decide",{req:b.dataset.ok||b.dataset.no,ok:!!b.dataset.ok});toast(b.dataset.ok?"Approved":"Not yet")};
+
+ const hd=e.target.closest("[data-heard]");if(hd){dispatch("heard",{day:hd.dataset.heard});return}
+ if(e.target.closest("[data-gave]")){dispatch("use_give");toast("Well done, both of you!");return}
+ const q=e.target.closest("[data-ask]");if(q){asking="req|"+q.dataset.ask;typed="";render();return}
+ if(e.target.closest("[data-back-row]")){asking="";render();return}
+ const b=e.target.closest("[data-ok],[data-no]");if(!b)return;const note=b.dataset.note||(b.dataset.send?typed.trim():"");asking="";typed="";
+ dispatch("decide",{req:b.dataset.ok||b.dataset.no,ok:!!b.dataset.ok,note});toast(b.dataset.ok?"Approved":"Sent back to him")};
 $("approvals").addEventListener("input",e=>{if(e.target.id=="whyIn")typed=e.target.value});
 $("pending").onclick=e=>{const b=e.target.closest("[data-cancel]");if(b)dispatch("cancel_req",{req:b.dataset.cancel})};
 const amt=id=>Math.max(0,Math.floor(+$(id).value||0));
@@ -362,7 +371,14 @@ bolt.init({el:$("bolt"),state:()=>S,kid,tryOnly:()=>role=="parent",say:m=>toast(
 render();
 store.start({
  onSession,
- onEvents(list){const n=()=>Object.keys(S.redo[key(new Date())]||{}).length,before=n();events=list;S=build(events);if(role=="child"&&n()>before)toast("One came back. Look for ↻ on Today.");gate();render()},
+ onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0)});
+  const was=snap();events=list;S=build(events);const is=snap();
+  if(role=="child"&&was.had){const a=S.answers[0];
+   if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
+   else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
+   else if(is.note>was.note)toast("💌 A note from Mom or Dad is on Today.");
+   else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
+  gate();render()},
  onStatus(m){$("saveState").textContent=m}
 });
 
