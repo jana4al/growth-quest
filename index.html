@@ -89,6 +89,7 @@ label{font-weight:800}
 .prog{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 16px}
 .prog i{display:block;height:100%;background:var(--coral);transition:width .3s}
 .tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.grp{font:800 20px "Baloo 2",sans-serif;margin-top:8px}
 .task{display:grid;grid-template-columns:62px 44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:16px;padding:8px 12px;border-left:6px solid var(--c)}
 .task time{font-weight:800;color:var(--mute);font-size:16px;line-height:1.1;text-align:center}.task time small{display:block;font-size:13px}
 .task .tick{width:44px;height:44px;padding:0;border-radius:50%;font-size:22px;line-height:1;background:var(--bg)}
@@ -195,7 +196,6 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
    <div><h1 id="hi">Growth Quest</h1><p id="lvlTxt">Every small step today builds the person you'll be tomorrow.</p></div>
    <div class="stats">
     <div class="stat star"><b id="sPts">0</b><span>stars to spend</span></div>
-    <div class="stat"><b id="sOwn">0%</b><span>on my own this week</span></div>
     <div class="stat"><b id="sGood">0/5</b><span>good days this week</span></div>
     <div class="stat"><b id="sLvl">Seed</b><span>level</span></div>
    </div>
@@ -217,8 +217,16 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 <main class="band"><div class="wrap">
 
 <section id="today" class="view on">
- <div class="coach" id="coach"></div>
  <div class="notes" id="notes" hidden></div>
+ <div class="daybar">
+  <h2 id="dayTitle" style="margin:0">Today</h2>
+  <div class="row"><button class="sm" id="prevD" aria-label="Previous day">‹</button><button class="sm" id="todayD">Today</button><button class="sm" id="nextD" aria-label="Next day">›</button></div>
+ </div>
+ <div class="row" style="justify-content:space-between"><span id="dayDone" class="tag"></span><span id="dayPts" class="tag"></span></div>
+ <div class="prog"><i id="dayBar" style="width:0"></i></div>
+ <p class="tag" id="ownLine" style="margin:-8px 0 12px"></p>
+ <ul class="tasks" id="tasks"></ul>
+ <p class="note">Miss one and it can still be a good day. Good days move you up the mountain; 5 in a week is a great week (+10 ★).</p>
  <div class="top2">
   <div class="panel"><b>How are you feeling?</b>
    <div class="moods" id="moods"></div>
@@ -231,17 +239,9 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
    <div><b>When I disagree</b><ol><li>Say it calmly, once: "I think ___ because ___."</li><li>Listen to Mom or Dad's reason.</li><li>Mom or Dad decides. I can ask to talk again later.</li></ol>
    <p class="note">Mistakes are not bad news. "Not right yet" means my brain is about to learn something.</p></div>
   </div>
-  <button class="go" id="usedCalm">I used my calm steps (+5 XP)</button>
+  <button class="go" id="usedCalm">I used my calm steps</button>
  </details>
- <div class="daybar">
-  <h2 id="dayTitle" style="margin:0">Today</h2>
-  <div class="row"><button class="sm" id="prevD" aria-label="Previous day">‹</button><button class="sm" id="todayD">Today</button><button class="sm" id="nextD" aria-label="Next day">›</button></div>
- </div>
- <div class="row" style="justify-content:space-between"><span id="dayDone" class="tag"></span><span id="dayPts" class="tag"></span></div>
- <div class="prog"><i id="dayBar" style="width:0"></i></div>
- <p class="tag" id="ownLine" style="margin:-8px 0 12px"></p>
- <ul class="tasks" id="tasks"></ul>
- <p class="note">★ routines earn stars to spend. Growth activities earn XP to climb the mountain: they're worth doing for their own sake. After ticking a routine, tap "Did it on my own?" if nobody reminded you: that doubles its stars. Finish 80% of a day for a good day; 5 good days makes a great week (+30 ★). Missing one day is fine.</p>
+ <div class="coach" id="coach"></div>
 </section>
 
 <section id="grow" class="view">
@@ -286,7 +286,7 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
   <div class="box">
    <h2>Levels</h2>
    <div class="bars" id="levels"></div>
-   <p class="note">Levels count all XP: routines and growth activities. You only race against your past self.</p>
+   <p class="note">Levels count good days, one a day at most. Mentor is 250 good days: about a year. The number on the right is the days needed.</p>
   </div>
  </div>
 </section>
@@ -316,8 +316,8 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
      <div class="q" style="flex:1 1 140px"><label for="cCard">Thinking card</label><select id="cCard"><option value="all">Every move</option><option value="some">Some moves</option><option value="no">Forgot</option></select></div>
     </div>
     <div class="q"><label for="cLesson">The one moment I'll remember</label><input id="cLesson" placeholder="I moved my queen and forgot the knight was attacking it"></div>
-    <button class="go" id="saveChess">Save review (+10 XP)</button>
-    <p class="note">XP is for reviewing, not winning. Losing and learning is how chess players get strong.</p>
+    <button class="go" id="saveChess">Save review</button>
+    <p class="note">Reviewing matters more than winning. Losing and learning is how chess players get strong.</p>
     <p class="tag" id="chessStat"></p>
     <ul class="log" id="chessLog" style="max-height:220px"></ul>
    </div>
@@ -330,9 +330,9 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
  <div class="jars">
   <div class="jar" style="background:var(--sun)"><b id="jSpend">0</b><p>Spend jar: stars ready for rewards below.</p></div>
   <div class="jar" style="background:#8fd3c7"><b id="jSave">0</b><p>Save jar: grows 10% each week the parent pays interest.</p>
-   <div class="row"><input id="saveAmt" type="number" min="1" value="20" aria-label="Stars to save"><button class="sm" id="toSave">Save</button><button class="sm" id="fromSave">Take out</button></div></div>
+   <div class="row"><input id="saveAmt" type="number" min="1" value="10" aria-label="Stars to save"><button class="sm" id="toSave">Save</button><button class="sm" id="fromSave">Take out</button></div></div>
   <div class="jar" style="background:#ffb3b5"><b id="jGive">0</b><p>Give jar: at 100, choose a real good deed or donation together.</p>
-   <div class="row"><input id="giveAmt" type="number" min="1" value="10" aria-label="Stars to give"><button class="sm" id="toGive">Give</button><button class="sm" id="useGive">Used 100</button></div></div>
+   <div class="row"><input id="giveAmt" type="number" min="1" value="5" aria-label="Stars to give"><button class="sm" id="toGive">Give</button><button class="sm" id="useGive">Used 100</button></div></div>
  </div>
  <div id="pending"></div>
  <h2>Rewards</h2>
@@ -346,7 +346,7 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
  <div class="plan">
   <div style="--c:var(--home)"><h3>1. Routines without reminders</h3>
    <p>At 7, the brain's planning system is still growing, so reminders are normal. Fade them in steps instead of stopping suddenly.</p>
-   <div class="steps"><div><b>Weeks 1–2</b><span>Remind with a question, not an order: "What's next on your list?"</span></div><div><b>Weeks 3–6</b><span>Only point at the app. Say nothing else.</span></div><div><b>Week 7+</b><span>No prompts. "On my own" doubles the stars; graduate habits at 80% on his own.</span></div></div></div>
+   <div class="steps"><div><b>Weeks 1–2</b><span>Remind with a question, not an order: "What's next on your list?"</span></div><div><b>Weeks 3–6</b><span>Only point at the app. Say nothing else.</span></div><div><b>Week 7+</b><span>No prompts. He claims "I did it myself", you confirm it; graduate habits at 80% on his own.</span></div></div></div>
   <div style="--c:var(--heart)"><h3>2. Arguing and crying for praise</h3>
    <p>He has learned that a yes always comes. Keep your love unconditional and your feedback honest.</p>
    <ul><li>Feeling first: "You really hoped it was right."</li><li>Then process: "I like how you tried the second step."</li><li>Then truth with "yet": "This bit isn't right yet. Let's find it together."</li><li>If he cries, stay calm and kind, but don't change the answer. Praise him when he calms down.</li><li>Ask him to check his own work first: "Which part are you sure of?"</li></ul></div>
@@ -411,12 +411,12 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
  <div class="box" style="margin-top:20px">
   <h2>Habits ready to graduate</h2>
   <div id="grads"></div>
-  <p class="note">A routine done on 90% of its days for 6 weeks, at least 80% of them on his own, is becoming automatic. Graduate it: it stops paying stars, still counts XP, and you can add a new routine. Habits take about 2 months on average.</p>
+  <p class="note">A routine done on 90% of its days for 6 weeks, at least 80% of them on his own, is becoming automatic. Graduate it: it stops paying stars, still counts toward good days, and you can add a new routine. Habits take about 2 months on average.</p>
  </div>
  <div class="box" style="margin-top:20px">
   <h2>Schedule</h2>
-  <p class="note">Type: ★ routine earns stars (chores, self-care, homework). Growth earns XP only (reading, practice, play, kindness). Must-do: needed before screens. Tap the day letters to choose which days a task appears.</p>
-  <div class="ed edh"><span>Time</span><span>Task</span><span>Area</span><span>Type</span><span>Points</span><span>Days</span><span>Must-do</span><span></span></div>
+  <p class="note">Type: "Stars" for routines and study chores; "No stars" for classes, play and kindness. Keep the list to about 8 a day. Must-do: needed before screens (bedtime ones don't count). Tap the day letters to choose which days a task appears.</p>
+  <div class="ed edh"><span>Time</span><span>Task</span><span>Area</span><span>Type</span><span>Stars</span><span>Days</span><span>Must-do</span><span></span></div>
   <div id="edTasks"></div>
   <div class="row"><button id="addT">Add task</button></div>
  </div>
