@@ -114,7 +114,9 @@ function mathsOnly(S){
 // the story he read on this day, if any
 export const readOn=(S,k)=>Object.keys(S.read).find(id=>S.read[id].day==k)||"";
 // each story counts once, with his first tries. It travels as a "math" event, a kind the database already lets a child send
-function readResult(S,p,ts){const s=BOOK[p.id];if(!s||S.read[p.id])return;const by={};
+function readResult(S,p,ts){const s=BOOK[p.id];if(!s)return;
+ if(p.like!=null){if(S.read[p.id])S.read[p.id].like=Math.min(3,Math.max(1,num(p.like)));return} // how he liked it
+ if(S.read[p.id])return;const by={};
  for(const k of Object.keys(KIND))if(p.by&&p.by[k]!=null)by[k]=p.by[k]?1:0;
  S.read[p.id]={day:p.day,right:Math.min(s.q.length,num(p.right)),total:s.q.length,by};addLog(S,ts,"Read a story: "+s.t,0)}
 
