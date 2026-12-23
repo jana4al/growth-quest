@@ -65,7 +65,8 @@ const friend=()=>api.state().friend||{face:"🦊",name:"Pip"};
 const named=h=>{const p=friend();return h.replaceAll("{F}",()=>esc(p.name)).replaceAll("{E}",()=>esc(p.face))};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const btn=(a,txt,cls="")=>`<button type="button" class="${cls}" data-a="${a}">${txt}</button>`;
-export const busy=()=>!!M;
+// in the middle of a game, on the page he is looking at
+export const busy=()=>!!M&&api.el.offsetParent!==null&&!["friend","skills"].includes(M.flow);
 export const leave=()=>{M=null};
 export function init(a){api=a;const el=api.el;
  el.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const d=b.dataset.a,i=d.indexOf(":");act(i<0?d:d.slice(0,i),i<0?undefined:d.slice(i+1))});

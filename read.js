@@ -5,6 +5,7 @@ let api,M=null;
 const today=()=>key(new Date());
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const btn=(a,txt,cls="")=>`<button type="button" class="${cls}" data-a="${a}">${txt}</button>`;
+export const busy=()=>!!M&&api.el.offsetParent!==null;
 export const leave=()=>{M=null};
 export function init(a){api=a;const el=api.el;
  el.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const [a,...v]=b.dataset.a.split(":");act(a,v)});

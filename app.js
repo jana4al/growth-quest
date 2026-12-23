@@ -2,7 +2,8 @@ import * as store from "./store.js";
 import * as lab from "./lab.js";
 import * as stories from "./read.js";
 import {mic} from "./mic.js";
-import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,rate,fmt12,DEF,weekStars} from "./logic.js";
+import * as cheer from "./cheer.js";
+import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,unread,REPLY,rate,fmt12,DEF,weekStars} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body & health","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
 const MOODS=[["great","Great","#8fd3c7","😄"],["good","Good","#a9c6ff","🙂"],["okay","Okay","#ffe08a","😐"],["low","Low","#c9c3ff","😔"],["upset","Upset","#ffb3b5","😢"]];
@@ -77,9 +78,9 @@ function render(){
  hill();
  const v=VOICES[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%VOICES.length];
  $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(v[0])} says</b><p>${esc(v[1])}</p></div>`;
- const recent=S.notes.filter(n=>!n.gone&&now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
- $("notes").hidden=!recent.length&&!ans.length;
- $("notes").innerHTML=(ans.length?`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join(""):"")+(recent.length?`<b>A note from Mom & Dad</b>`+recent.map(n=>`<p>${esc(n.t)}${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}</p>`).join(""):"");
+ const wait=kid()?unread(S):[],recent=S.notes.filter(n=>!n.gone&&!wait.includes(n)&&now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
+ $("notes").hidden=!recent.length&&!ans.length&&!wait.length;
+ $("notes").innerHTML=(wait.length?`<button type="button" class="envCard" data-env><span aria-hidden="true">💌</span><span><b>Someone noticed something good about you!</b>${wait.length>1?wait.length+" notes to open":"Tap to open"}</span></button>`:"")+(ans.length?`<div class="ansBox">`+`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join("")+`</div>`:"")+(recent.length?`<b class="nh">🌟 Mom &amp; Dad noticed</b>`+recent.map(n=>`<p class="noted">${esc(n.t)}${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}</p>`).join(""):"");
  // point goals: this week and one dream reward
  const got=weekStars(S,now),goal=Math.max(1,+S.weekGoal||50),dr=S.rewards.find(r=>r.id==S.dream);
  // pace = average of the last two full weeks that had stars, otherwise the weekly goal
@@ -141,7 +142,7 @@ function render(){
  const sent=S.notes.filter(n=>n.id&&!n.gone&&now-n.ts<7*864e5),sentToday=sent.filter(n=>key(new Date(n.ts))==key(now));
  const rmAsk=sum=>`<span class="row">${sum?`<button type="button" class="sm go" data-rm="1">Remove, take back ${sum} ★</button><button type="button" class="sm" data-rm="0">Remove, he keeps ${sum} ★</button>`:`<button type="button" class="sm go" data-rm="1">Yes, remove</button>`}<button type="button" class="sm" data-rmask="">Back</button></span>`;
  const sumOf=a=>a.reduce((x,n)=>x+(n.p||0),0);
- $("sentNotes").innerHTML=sent.length?`<h3 style="margin-top:18px">Notes you sent</h3>`+sent.map(n=>`<div class="req"><span><b>${esc(n.t)}</b>${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}<br><span class="tag">${new Date(n.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span>${rmNote==n.id?rmAsk(n.p||0):`<button type="button" class="sm" data-rmask="${esc(n.id)}">Remove</button>`}</div>`).join("")+(sentToday.length>1?`<div class="req"><span><b>${sentToday.length} notes today</b></span>${rmNote=="today"?rmAsk(sumOf(sentToday)):`<button type="button" class="sm" data-rmask="today">Clear today's notes</button>`}</div>`:""):"";
+ $("sentNotes").innerHTML=sent.length?`<h3 style="margin-top:18px">Notes you sent</h3>`+sent.map(n=>`<div class="req"><span><b>${esc(n.t)}</b>${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}<br><span class="tag">${new Date(n.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}${n.r!=null&&REPLY[n.r]?` · <b>He sent back ${REPLY[n.r][0]} ${REPLY[n.r][1]}</b>`:n.seen?" · 🎉 He opened it":unread(S).includes(n)?" · 💌 Not opened yet":""}</span></span>${rmNote==n.id?rmAsk(n.p||0):`<button type="button" class="sm" data-rmask="${esc(n.id)}">Remove</button>`}</div>`).join("")+(sentToday.length>1?`<div class="req"><span><b>${sentToday.length} notes today</b></span>${rmNote=="today"?rmAsk(sumOf(sentToday)):`<button type="button" class="sm" data-rmask="today">Clear today's notes</button>`}</div>`:""):"";
  // growth
  const wk={mind:0,body:0,heart:0,home:0,money:0};
  for(let i=0;i<7;i++){const x=addD(now,-i),dd=S.done[key(x)]||[];S.tasks.forEach(t=>{if(dd.includes(t.id))wk[t.area]=(wk[t.area]||0)+1})}
@@ -168,7 +169,8 @@ function render(){
  $("payInt").disabled=S.intWeek==wkk||S.save<1;
  const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(S,t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
  $("grads").innerHTML=ready6.map(([t,[a,b]])=>`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
- lab.render();stories.render();
+ $("wall").innerHTML=cheer.wall(S,kid());$("wall").hidden=!$("wall").innerHTML;
+ lab.render();stories.render();cheer.check();
  edit();
 }
 
@@ -288,6 +290,8 @@ $("goalDone").onchange=()=>{const done=$("goalDone").checked;if(done)toast("You 
 $("saveHard").onclick=()=>{toast("Saved. One step at a time.");dispatch("hard",{what:$("hWhat").value,until:$("hUntil").value,focus:$("hFocus").value})};
 const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value}))};
 pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");
+cheer.init({el:$("cheer"),state:()=>S,kid,toast,busy:()=>lab.busy()||stories.busy(),save:p=>dispatch("math",p)});
+$("notes").onclick=e=>{if(e.target.closest("[data-env]"))cheer.openNext()};document.addEventListener("click",()=>setTimeout(cheer.check,600)); // after a game or a story ends
 const micOff=mic($("nMic"),$("nText"),$("nMicHelp"));document.querySelector("nav").addEventListener("click",micOff);
 $("sendNote").onclick=()=>{micOff();const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
  $("nText").value="";$("nPts").value=0;toast(p?`Note sent with +${p} ★`:"Note sent");dispatch("note",{t,p})};
@@ -386,15 +390,16 @@ render();
 store.start({
  onSession,
  onRecovery(){recovering=true;$("auth").hidden=false;["who","authForm","codeForm"].forEach(x=>$(x).hidden=true);aErr("");$("passForm").hidden=false},
- onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,quiz:S.stump.filter(x=>x.reply!=null).length,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0),won:weekStars(S,new Date())>=S.weekGoal});
+ onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,quiz:S.stump.filter(x=>x.reply!=null).length,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0),won:weekStars(S,new Date())>=S.weekGoal,back:S.notes.filter(n=>n.r!=null).length,read:S.notes.filter(n=>n.seen).length});
   const was=snap();events=list;S=build(events);const is=snap();
   if(role=="child"&&was.had){const a=S.answers[0];
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
    else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
    else if(is.quiz>was.quiz)toast("✍️ Mom or Dad answered your math question. Look in the Math lab.");
-   else if(is.note>was.note){const gift=S.notes.filter(n=>n.ts>was.note).reduce((a,n)=>a+(n.p||0),0);toast((gift?`💌 A note from Mom or Dad, with +${gift} ★!`:"💌 A note from Mom or Dad is on Today.")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
+   else if(is.note>was.note){toast("💌 Someone noticed something good about you!"+(lab.busy()||stories.busy()?" Finish this first.":"")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
    else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
    else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
+  if(role=="parent"&&was.had){const n=S.notes.find(n=>n.r!=null);if(is.back>was.back)toast(`${REPLY[n.r][0]} He opened your note and sent something back!`);else if(is.read>was.read)toast("🎉 He opened your note!")}
   gate();render()},
  onStatus(m){$("saveState").textContent=m}
 });
