@@ -1,7 +1,7 @@
 {
   "name": "Growth Quest",
   "short_name": "Growth Quest",
-  "description": "Daily routines, stars, maths, chess and growth for kids.",
+  "description": "Daily routines, stars, math, chess and growth for kids.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
 # Growth Quest
 
-A family app for a child's daily routine, rewards and growth: a short daily list, stars for routines once a parent approves the tick (+1 if done without a reminder), levels based on all stars ever earned (about a year to the top), plus a maths lab with ten games and a short daily mission, calm-down steps, three jars (spend, save, give) and the research behind each feature.
+A family app for a child's daily routine, rewards and growth: a short daily list, stars for routines once a parent approves the tick (+1 if done without a reminder), levels based on all stars ever earned (about a year to the top), plus a math lab with fifteen games, US 2nd grade skills and a short daily mission, calm-down steps, three jars (spend, save, give) and the research behind each feature.
 
 Open it in Safari on iPhone or iPad, tap **Share → Add to Home Screen**. It runs full screen and offline.
 
@@ -20,7 +20,7 @@ With sync, a parent signs in with email and password, adds each child, and gets 
 - `index.html`, `app.js`: the screens
 - `logic.js`: default schedule and the rules that turn events into stars and levels
 - `store.js`: saving, sync, sign-in and child codes
-- `lab.js`, `maths.js`: the maths lab (a friend he names, ten games, a daily mission, the parent report) and the questions and answers behind it
+- `lab.js`, `maths.js`, `grade2.js`: the math lab (a friend he names, fifteen games, 38 skills of US 2nd grade, a daily mission, the parent report) and the questions and answers behind it
 - `supabase/setup.sql`: tables and access rules
 - `vendor/supabase.js`: supabase-js 2.121.0, bundled
 - `sw.js`, `manifest.webmanifest`, `icons/`: install and offline support

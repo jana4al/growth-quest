@@ -1,4 +1,4 @@
-// All the maths behind the lab: makes the questions and knows the answers. {F} stands for the friend he named. No screens here, so it can be tested alone.
+// All the math behind the lab: makes the questions and knows the answers. {F} stands for the friend he named. No screens here, so it can be tested alone.
 const int=(a,b,rnd)=>a+Math.floor(rnd()*(b-a+1));
 const pick=(a,rnd)=>a[Math.floor(rnd()*a.length)];
 const mix=(a,rnd)=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=int(0,i,rnd);[x[i],x[j]]=[x[j],x[i]]}return x};
@@ -27,7 +27,7 @@ function newFact(lv,rnd){
  const tbl=t=>()=>`${int(2,10,rnd)}×${pick(t,rnd)}`;
  const plus=(m)=>()=>{const a=int(12,m,rnd),b=int(3,9,rnd);return `${a}+${b}`},minus=()=>{const a=int(21,49,rnd),b=int(3,9,rnd);return `${a}−${b}`};
  const add2=()=>{const a=int(12,58,rnd),b=int(11,38,rnd);return `${a}+${b}`},sub2=()=>{const a=int(41,95,rnd),b=int(11,38,rnd);return `${a}−${b}`};
- return pick([[add,sub],[add,sub,tbl([2,5,10]),plus(39)],[sub,tbl([2,3,5]),plus(69),minus],[tbl([3,4]),add2,sub2,minus]][lv-1],rnd)()}
+ return pick([[add,sub],[add,sub,plus(39),minus],[sub,plus(69),minus,add2,sub2],[add2,sub2,tbl([2,5,10]),tbl([3,4])]][lv-1],rnd)()}
 // facts he missed before come first, then new ones
 export function quick(lv,due=[],rnd=Math.random,total=5){const ks=mix(due.filter(isFact),rnd).slice(0,3);
  while(ks.length<total){const k=newFact(lv,rnd);if(!ks.includes(k))ks.push(k)}
@@ -59,19 +59,20 @@ export function mission(total,rnd=Math.random,lv=1){
  return Array.from({length:total},(_,i)=>sum(skills[i%4],i!=right,rnd));
 }
 
-// ---------- story maths ----------
-// Every tale has a beginning, four moments and an end. A maths problem sits inside each moment.
-const TALES=[
- {title:"The midnight market",who:"{F}",pal:"Mia",place:"shop",box:"boxes",one:"box",job:"shop window",th:["springs","wheels","batteries","lamps"],gone:"are sold",open:"{F} has opened a tiny shop that sells things only at night. The sign says EVERYONE WELCOME. It is a little crooked.",beats:["The first customer knocks twice.","Then a very tall giraffe bumps its head on the sign.","A queue! {F} has never seen a queue before.","It is almost closing time."],end:"{F} turns the sign to CLOSED and straightens it at last. \"Good counting, partner.\""},
+// ---------- story math ----------
+// Every tale has a beginning, four moments and an end. A math problem sits inside each moment.
+export const TALES=[
+ {title:"The midnight market",who:"{F}",pal:"Mia",place:"shop",box:"boxes",one:"box",job:"shop window",th:["springs","wheels","batteries","lamps"],gone:"are sold",open:"{F} has opened a tiny shop that sells things only at night. The sign says EVERYONE WELCOME. It is a little crooked.",beats:["The first customer knocks twice.","Then a very tall giraffe bumps its head on the sign.","A line! {F} has never seen a line before.","It is almost closing time."],end:"{F} turns the sign to CLOSED and straightens it at last. \"Good counting, partner.\""},
  {title:"The island with no name",who:"Captain Zoe",pal:"{F}",place:"cave",box:"chests",one:"chest",job:"treasure map",th:["shells","coins","maps","pearls"],gone:"are washed away",open:"The boat bumps onto the sand. No footprints. No flag. Only a trail of old bottles.",beats:["Inside the first bottle is a note: COUNT CAREFULLY.","A parrot copies everything the captain says.","The tide is coming in, quickly.","At last, something shines in the dark."],end:"The captain writes a name on the map: Counting Island."},
- {title:"Night at the library",who:"Omar",pal:"{F}",place:"reading room",box:"shelves",one:"shelf",job:"big display",th:["books","comics","bookmarks","puzzles"],gone:"are borrowed",open:"The lights go out and the library door clicks shut. Omar is not scared. Not very.",beats:["Something is moving behind the tall shelves.","It is only {F}, reading under a blanket with a torch.","The clock strikes eight. A page turns all by itself.","Footsteps! Somebody has a key."],end:"The librarian laughs. \"You tidied everything? Come back any night you like.\""},
- {title:"The highest camp",who:"Ravi",pal:"Mia",place:"big tent",box:"bags",one:"bag",job:"long climb",th:["ropes","torches","apples","blankets"],gone:"roll down the hill",open:"The mountain is so tall that its top is always asleep in a cloud.",beats:["The path splits in two. Ravi picks the steep one.","Wind! Hold on to everything.","They stop to rest, and a goat stops too.","The cloud opens. There is the top."],end:"They sit on the highest rock and share the last apple with the goat."},
+ {title:"Night at the library",who:"Omar",pal:"{F}",place:"reading room",box:"shelves",one:"shelf",job:"big display",th:["books","comics","bookmarks","puzzles"],gone:"are borrowed",open:"The lights go out and the library door clicks shut. Omar is not scared. Not very.",beats:["Something is moving behind the tall shelves.","It is only {F}, reading under a blanket with a flashlight.","The clock strikes eight. A page turns all by itself.","Footsteps! Somebody has a key."],end:"The librarian laughs. \"You tidied everything? Come back any night you like.\""},
+ {title:"The highest camp",who:"Ravi",pal:"Mia",place:"big tent",box:"bags",one:"bag",job:"long climb",th:["ropes","flashlights","apples","blankets"],gone:"roll down the hill",open:"The mountain is so tall that its top is always asleep in a cloud.",beats:["The path splits in two. Ravi picks the steep one.","Wind! Hold on to everything.","They stop to rest, and a goat stops too.","The cloud opens. There is the top."],end:"They sit on the highest rock and share the last apple with the goat."},
  {title:"The bakery at dawn",who:"Mia",pal:"Omar",place:"warm oven room",box:"trays",one:"tray",job:"school fair",th:["rolls","muffins","pies","cookies"],gone:"are eaten",open:"It is still dark, but the bakery window glows orange. Something smells wonderful.",beats:["Flour is everywhere. Even the cat is white.","The oven goes PING.","The first customer presses a nose to the window.","Oh no. The cat has found the butter."],end:"By sunrise the shelves are full, and so is the cat."},
  {title:"Lost moon base",who:"{F}",pal:"Zoe",place:"moon base",box:"crates",one:"crate",job:"signal tower",th:["batteries","cables","moon rocks","tools"],gone:"float away",open:"\"Hello? Moon base?\" Nobody answers. {F} lands with a very small bump.",beats:["The door opens slowly. Dust floats like snow.","A green light blinks in the corner.","The floor hums. Something is waking up.","The big screen flickers on."],end:"\"Moon base here,\" says a sleepy voice. \"We were only napping.\""},
  {title:"The jungle bridge",who:"Zoe",pal:"Ravi",place:"tree house",box:"baskets",one:"basket",job:"new bridge",th:["planks","ropes","mangoes","bamboo poles"],gone:"fall into the river",open:"The old bridge is broken, and the monkeys are on the wrong side of the river.",beats:["The smallest monkey waves with both hands.","A frog sits down on the plans.","It rains for one minute, very hard.","Only one gap is left."],end:"The monkeys cross one by one. The smallest one crosses twice, just for fun."},
  {title:"The great toy rescue",who:"Omar",pal:"Mia",place:"attic",box:"drawers",one:"drawer",job:"toy hospital",th:["marbles","buttons","blocks","toy cars"],gone:"go missing",open:"A sign on the attic door says TOY HOSPITAL. PLEASE KNOCK SOFTLY.",beats:["The first patient is a bear with one ear.","A wind-up mouse runs in circles and will not stop.","Someone is hiding under the blanket.","One last toy, right at the bottom."],end:"Every toy is mended. Omar changes the sign: TOY HOSPITAL. EVERYONE IS WELL."}];
 export const KINDS={join:"putting together",take:"taking away",miss:"finding what is missing",compare:"comparing",fewer:"tricky \"fewer\" stories",groups:"equal groups",share:"sharing equally",start:"finding the start",two:"two-step stories",plus:"groups and some more"};
-const TYPES=[["join","take","groups"],["take","miss","compare","groups","join"],["compare","fewer","share","start","miss","groups"],["two","plus","fewer","start","share","two"]];
+// levels 1 to 3 are 2nd grade; level 4 is a first look at 3rd grade
+const TYPES=[["join","take","groups"],["take","miss","compare","groups","join"],["compare","fewer","start","miss","two","join"],["two","plus","fewer","start","share","two"]];
 // what each picture shows; the answer is worked out from the picture, so story and picture can never disagree
 export const picture={
  join:(...p)=>({m:"join",p}),            // parts, total unknown
@@ -84,10 +85,10 @@ export const picture={
 export const solve=({m,p})=>m=="join"?p.reduce((a,b)=>a+b,0):m=="take"||m=="gap"?p[0]-p[1]:m=="groups"?p[0]*p[1]:m=="share"?p[0]/p[1]:m=="two"?p[0]+p[1]-p[2]:p[0]*p[1]+p[2];
 const HOW={join:"Put the parts together.",take:"You know the whole and one part. Find the other part.",gap:"How much longer is the long bar? Count up from the short one.",groups:"Count one group at a time.",share:"The whole is split fairly. What goes in each box?",two:"Two steps. First put the two parts together, then take away.",plus:"Two steps. First count all the groups, then add the extra."};
 export const howTo=pic=>HOW[pic.m];
-function problem(kind,lv,T,rnd){
+export function problem(kind,lv,T,rnd){
  const P=picture,t=pick(T.th,rnd),W=T.who,F=T.pal,top=lv<2?9:lv<3?14:lv<4?28:39,lo=lv<3?3:8;
  let a=int(lo,top,rnd),b=int(lo,top,rnd);while(b==a)b=int(lo,top,rnd);
- const hi=Math.max(a,b),sm=Math.min(a,b),n=int(2,5,rnd),g=pick((lv<3?[2,5,10,3]:[3,4,5,6]).filter(x=>x!=n),rnd);
+ const hi=Math.max(a,b),sm=Math.min(a,b),n=int(2,5,rnd),g=pick((lv<4?[2,3,4,5]:[3,4,5,6,10]).filter(x=>x!=n),rnd);
  let pic,text,q,bad,unit=t;
  if(kind=="join"){pic=P.join(a,b);text=`${W} has ${a} ${t}. ${F} brings ${b} more.`;q=`How many ${t} are there now?`;bad=[P.take(hi,sm),P.groups(n,hi)]}
  else if(kind=="take"){pic=P.take(a+b,b);text=`There are ${a+b} ${t} in the ${T.place}. Then ${b} of them ${T.gone}.`;q=`How many ${t} are left?`;bad=[P.join(a+b,b),P.groups(n,a+b)]}
@@ -166,7 +167,7 @@ export function friendStep(at,lv,rnd=Math.random){const b=best(at),smart=GOAL-at
 
 // ---------- his own story problem ----------
 export function seed(lv,rnd=Math.random){const top=[9,12,25,30][lv-1],a=int(3,top,rnd),b=int(2,top,rnd),n=int(2,5,rnd),g=pick([2,3,5,10],rnd);
- return pick([picture.join(a,b),picture.take(a+b,b),...(lv>1?[picture.groups(n,g),picture.gap(a+b,a)]:[]),...(lv>2?[picture.share(n*g,n),picture.plus(n,g,int(2,6,rnd))]:[])],rnd)}
+ return pick([picture.join(a,b),picture.take(a+b,b),...(lv>1?[picture.groups(n,g),picture.gap(a+b,a)]:[]),...(lv>3?[picture.share(n*g,n),picture.plus(n,g,int(2,6,rnd))]:[])],rnd)}
 
 // names already used in the tales would make a problem impossible to read
 export const TAKEN=["mia","omar","ravi","zoe","captain zoe","seven","captain","mom","dad"];

@@ -17,9 +17,9 @@ const VOICES=[
  ["Teacher","Not knowing something yet is where every expert started. Ask one question today."],
  ["Grandpa","Strong people say sorry when they're wrong and thank you when someone helps."],
  ["Mom & Dad","Your plan, your bag, your room. We trust you to own it, and we're here if you need help."],
- ["Future you","Practise slowly and carefully. Ten good minutes beat an hour of rushing."],
- ["Coach","Maths tip: read the question twice, then draw it. The picture often shows you the answer."],
- ["Teacher","Got a maths question wrong? Great. Now you know exactly what to practise."],
+ ["Future you","Practice slowly and carefully. Ten good minutes beat an hour of rushing."],
+ ["Coach","Math tip: read the question twice, then draw it. The picture often shows you the answer."],
+ ["Teacher","Got a math question wrong? Great. Now you know exactly what to practice."],
  ["Coach","Don't compare yourself to anyone else. Beat yesterday's you."],
  ["Teacher","Sleep is when your brain saves what you learned. Lights out on time is part of studying."]];
 const PRAISE=["You did it even though it was boring. That's discipline.","You kept your promise to yourself.","Done. That's how habits get built.","You stuck with it. Nice effort.","Step by step. That's how it's done."];
@@ -113,7 +113,7 @@ function render(){
   else if(ok){under=`<span class="state ok">✓ Done${mine?", all by yourself! +"+OWN+" ★":""}</span>`;
    if(st&&!kid())under+=`<span class="how">${pick("data-o",mine,mine?"✓ On my own +"+OWN:"Did it on his own? +"+OWN)}</span>`}
   else if(redo)under=`<span class="again"><b>Not yet. Try again.</b>${note?`<br>${esc(note)}`:""}<br><small>Tick it when you have. Not sure why? Ask calmly.</small></span>`;
-  return head+`<li class="task${ok?" done":pend?" wait":redo?" redo":""}" style="--c:${a[1]}"><time>${esc(fmt12(t.time).slice(0,-3))}<small>${fmt12(t.time).slice(-2)}</small></time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${ok||pend?"✓":redo?"↻":""}</button><div><div class="tx">${esc(t.t)}</div>${t.sub?`<div class="tag">${esc(t.sub)}</div>`:""}${t.must?'<span class="must">must-do</span>':""}${isToday&&!on&&/^maths mission/i.test(t.t)?'<button class="own" data-lab="1">Open the Maths lab →</button>':""}${under}</div><span class="pt star">${st?"+"+esc(t.pts)+" ★":""}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
+  return head+`<li class="task${ok?" done":pend?" wait":redo?" redo":""}" style="--c:${a[1]}"><time>${esc(fmt12(t.time).slice(0,-3))}<small>${fmt12(t.time).slice(-2)}</small></time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${ok||pend?"✓":redo?"↻":""}</button><div><div class="tx">${esc(t.t)}</div>${t.sub?`<div class="tag">${esc(t.sub)}</div>`:""}${t.must?'<span class="must">must-do</span>':""}${isToday&&!on&&/^math mission/i.test(t.t)?'<button class="own" data-lab="1">Open the Math lab →</button>':""}${under}</div><span class="pt star">${st?"+"+esc(t.pts)+" ★":""}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
  // jars
  $("jSpend").textContent=S.pts;$("jSave").textContent=S.save;$("jGive").textContent=S.give;$("useGive").disabled=S.give<100;
  $("pending").innerHTML=S.req.length?`<h2>Waiting for Mom or Dad</h2>`+S.req.map(q=>`<div class="req"><span>${esc(q.t)}${q.type=="reward"?" · "+esc(q.c)+" ★ held":""}</span>${q.type=="reward"?`<button class="sm" data-cancel="${esc(q.id)}">Cancel</button>`:""}</div>`).join(""):"";
@@ -127,7 +127,7 @@ function render(){
  const feels=[0,1].map(i=>key(addD(now,-i))).filter(day=>["low","upset"].includes(S.mood[day])&&!S.heard[day]),full=S.give>=100;
  const won=[0,7].map(i=>addD(now,-i)).filter(x=>weekStars(S,x)>=Math.max(1,+S.weekGoal||50)&&!S.treated[weekKey(x)]).map(weekKey);
  const quiz=S.stump.filter(x=>x.reply==null);
- const extra=quiz.map(x=>`<form class="req why" data-quiz="${esc(x.id)}"><span><b>✍️ He made a maths question for you</b><br>"${esc(x.q)}"</span><span class="row"><input id="qz-${esc(x.id)}" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Your answer" aria-label="Your answer" value="${esc(quizTyped[x.id]||"")}"><button class="sm go">Send</button></span></form>`).join("")+won.map(w=>`<div class="req"><span><b>🎉 He reached his weekly goal</b><br><span class="tag">Week of ${new Date(w+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})} · his treat: ${esc(S.treat)}</span></span><button class="sm go" data-treat="${w}">Done</button></div>`).join("")+feels.map(day=>`<div class="req feel"><span><b>${S.mood[day]=="upset"?"😢 He felt upset":"😔 He felt low"} ${day==key(now)?"today":"yesterday"}</b><br><span class="tag">Listen first: "That sounds hard. Tell me more."</span></span><button class="sm go" data-heard="${day}">We talked</button></div>`).join("")+(full?`<div class="req"><span><b>His give jar is full (${S.give} stars)</b><br><span class="tag">Choose a good deed or donation together.</span></span><button class="sm go" data-gave="1">We did it</button></div>`:""),nExtra=feels.length+(full?1:0)+won.length+quiz.length;
+ const extra=quiz.map(x=>`<form class="req why" data-quiz="${esc(x.id)}"><span><b>✍️ He made a math question for you</b><br>"${esc(x.q)}"</span><span class="row"><input id="qz-${esc(x.id)}" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Your answer" aria-label="Your answer" value="${esc(quizTyped[x.id]||"")}"><button class="sm go">Send</button></span></form>`).join("")+won.map(w=>`<div class="req"><span><b>🎉 He reached his weekly goal</b><br><span class="tag">Week of ${new Date(w+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})} · his treat: ${esc(S.treat)}</span></span><button class="sm go" data-treat="${w}">Done</button></div>`).join("")+feels.map(day=>`<div class="req feel"><span><b>${S.mood[day]=="upset"?"😢 He felt upset":"😔 He felt low"} ${day==key(now)?"today":"yesterday"}</b><br><span class="tag">Listen first: "That sounds hard. Tell me more."</span></span><button class="sm go" data-heard="${day}">We talked</button></div>`).join("")+(full?`<div class="req"><span><b>His give jar is full (${S.give} stars)</b><br><span class="tag">Choose a good deed or donation together.</span></span><button class="sm go" data-gave="1">We did it</button></div>`:""),nExtra=feels.length+(full?1:0)+won.length+quiz.length;
  $("approvals").innerHTML=`<h2>Waiting for you</h2>`+extra+tickRows+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No bonus</button></span></div>`).join("")+(S.req.length?S.req.map(q=>asking=="req|"+q.id?`<div class="req why"><span><b>Not yet: ${esc(q.t)}</b><br><span class="tag">Tell him why. He will see this.</span></span><span class="row">${RREASONS.map(x=>`<button class="sm" data-no="${esc(q.id)}" data-note="${esc(x)}">${x}</button>`).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write your reason" aria-label="Reason" value="${esc(typed)}"><button class="sm go" data-no="${esc(q.id)}" data-send="1">Send</button><button class="sm" data-back-row="1">Back</button></span></div>`:`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-ask="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length||ticks.length||nExtra?"":`<p class="note" style="margin:0">Nothing waiting. Ticked tasks, reward requests and save-jar requests show here.</p>`);
  if(typing&&$(typing)){const e=$(typing);e.focus();e.setSelectionRange?.(e.value.length,e.value.length)}
  $("navParent").innerHTML="Parent settings"+(S.req.length+claims.length+ticks.length+nExtra?`<span class="badge">${S.req.length+claims.length+ticks.length+nExtra}</span>`:"");
@@ -187,7 +187,7 @@ const R=[
  ["Grit predicts success only modestly and overlaps with conscientiousness. Sticking with a chosen challenge is still a trainable skill.","Credé, Tynan & Harms 2017 meta-analysis; Duckworth's family \"hard thing\" rule","He picks one hard thing and keeps it until a set date","mixed"],
  ["Focused practice with a specific goal and feedback matters, but explains only part of skill (about 18–26% in sport, music and games).","Macnamara, Hambrick & Oswald 2014","Practice has one focus per week; enjoyment and rest also count","moderate"],
  ["Children are most motivated when they feel autonomy, competence and connection.","Ryan & Deci 2000; Grolnick, autonomy-supportive parenting","He sets his goal, picks his hard thing and rewards, and checks in on feelings","strong"],
- ["Warm parenting with clear, explained rules is linked to better grades, behaviour and wellbeing than harsh or permissive styles.","Baumrind; Pinquart 2016–2017 meta-analyses","No star fines or shaming; routines are clear, praise is warm","strong"],
+ ["Warm parenting with clear, explained rules is linked to better grades, behavior and wellbeing than harsh or permissive styles.","Baumrind; Pinquart 2016–2017 meta-analyses","No star fines or shaming; routines are clear, praise is warm","strong"],
  ["\"When X happens, I will do Y\" plans strongly improve follow-through (effect size about 0.65).","Gollwitzer & Sheeran 2006 meta-analysis","Weekly goal is written as a when–then plan","strong"],
  ["Testing yourself and spreading out study beat re-reading for long-term learning.","Dunlosky et al. 2013","Homework ends with saying 3 things learned without looking","strong"],
  ["Children 6–12 need 9–12 hours of sleep; teens 13–18 need 8–10.","American Academy of Sleep Medicine, Paruthi et al. 2016","Sleep check in Parent settings; lights out 8:40 PM gives about 10 hours","strong"],
@@ -199,14 +199,14 @@ const R=[
  ["Using a food as a reward made children like it more. Using screens as the prize likely raises their pull the same way.","Birch et al. 1980, applied by reasoning","Screens aren't bought; a fixed allowance unlocks after must-dos (\"first, then\")","reasoned"],
  ["Children praised with inflated words (\"incredibly good!\") avoided challenges afterwards, especially those with low self-esteem. Parents' overvaluation predicted later narcissism.","Brummelman et al. 2014 and 2015","Notes and messages are specific and honest, never inflated","moderate"],
  ["Love that seems to depend on performance makes children's self-worth fragile and raises resentment.","Assor, Roth & Deci 2004","Love is unconditional; feedback on work is honest. No stars taken away","moderate"],
- ["Reacting to tantrums by giving in teaches that crying works; calm attention to calm behaviour reduces outbursts.","Kazdin, Parent Management Training","Plan: stay warm, don't change the answer, praise him once calm","strong"],
- ["Teaching children the types of story problem helped struggling first graders more than practising numbers alone.","Fuchs et al. 2021, randomised study of 391 children","Story maths: find the picture that fits the story, then solve it","moderate"],
- ["Number lines, pictures of quantities and story problems are recommended for children who find maths hard.","What Works Clearinghouse practice guide, 2021","Jump the line, bar pictures and story maths","strong"],
- ["Mixed practice of different problem types beat practising one type at a time on later tests.","Rohrer, Dedrick & Stershic 2015","Every mission mixes three different games; missed sums come back on later days","moderate"],
- ["Older children tried harder when they were teaching a computer character than when learning for themselves.","Chase et al. 2009","He helps his maths friend find mistakes, and writes questions for Mom and Dad","moderate"],
- ["Families who did short maths stories together saw gains in first grade. Other researchers questioned the size of the effect.","Berkowitz et al. 2015","One maths thing to talk about at dinner, and one to try with no screen","mixed"],
- ["Playing simple number board games improved young children's number sense.","Siegler & Ramani 2008","Family maths games in the plan","moderate"],
- ["When maths-anxious parents help a lot with homework, children learn less and become more anxious.","Maloney et al. 2015","Plan: never say \"I'm bad at maths\"; keep help calm and short","moderate"],
+ ["Reacting to tantrums by giving in teaches that crying works; calm attention to calm behavior reduces outbursts.","Kazdin, Parent Management Training","Plan: stay warm, don't change the answer, praise him once calm","strong"],
+ ["Teaching children the types of story problem helped struggling first graders more than practicing numbers alone.","Fuchs et al. 2021, randomised study of 391 children","Story math: find the picture that fits the story, then solve it","moderate"],
+ ["Number lines, pictures of quantities and story problems are recommended for children who find math hard.","What Works Clearinghouse practice guide, 2021","Jump the line, bar pictures and story math","strong"],
+ ["Mixed practice of different problem types beat practicing one type at a time on later tests.","Rohrer, Dedrick & Stershic 2015","Every mission mixes three different games; missed sums come back on later days","moderate"],
+ ["Older children tried harder when they were teaching a computer character than when learning for themselves.","Chase et al. 2009","He helps his math friend find mistakes, and writes questions for Mom and Dad","moderate"],
+ ["Families who did short math stories together saw gains in first grade. Other researchers questioned the size of the effect.","Berkowitz et al. 2015","One math thing to talk about at dinner, and one to try with no screen","mixed"],
+ ["Playing simple number board games improved young children's number sense.","Siegler & Ramani 2008","Family math games in the plan","moderate"],
+ ["When math-anxious parents help a lot with homework, children learn less and become more anxious.","Maloney et al. 2015","Plan: never say \"I'm bad at math\"; keep help calm and short","moderate"],
  ["Teaching children to plan, monitor and check their own work gives large learning gains.","Education Endowment Foundation toolkit, metacognition","He checks his own work before asking for praise","moderate"],
  ["Reminders that fade gradually help children take over routines.","Prompt-fading and self-management research","3-stage reminder plan and a parent-confirmed \"on my own\" star","reasoned"],
  ["A climate of personal improvement, rather than beating others, goes with more enjoyment and less anxiety in young athletes.","Ames 1992; Harwood et al. 2015 review","Only his own progress is shown; no rankings","moderate"]];
@@ -220,7 +220,7 @@ const IDEAS=[
  ["Plan with him, not for him","Build the schedule together and let him choose the order of evening tasks."],
  ["When he wants a yes","Feeling, process, truth: \"You hoped it was right. I like how you tried. This bit isn't right yet; let's find it.\" Don't give in to tears."],
  ["Fade the stars","When a routine graduates, praise it and move on. The goal is \"this is who I am\", not \"what do I get\"."],
- ["Model it","Read where he can see you, put your phone away at meals, apologise when you're wrong."],
+ ["Model it","Read where he can see you, put your phone away at meals, apologize when you're wrong."],
  ["Protect the basics","Sleep, active play, family meals and free time come before extra classes."],
  ["Notice his feelings","If he picks low or upset, listen first: \"That sounds hard. Tell me more.\" Problem-solve only afterwards."]];
 $("ideas").innerHTML=IDEAS.map(i=>`<div><h3>${i[0]}</h3><p>${i[1]}</p></div>`).join("");
@@ -374,7 +374,7 @@ function onSession(x){
  $("signOut").hidden=role!="parent";
  if(role=="parent"){$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
-lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
+lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p),focus:id=>dispatch("focus",{id,day:key(new Date())})});
 const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render()};
 setInterval(newDay,30000);document.addEventListener("visibilitychange",newDay);
 render();
@@ -386,7 +386,7 @@ store.start({
   if(role=="child"&&was.had){const a=S.answers[0];
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
    else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
-   else if(is.quiz>was.quiz)toast("✍️ Mom or Dad answered your maths question. Look in the Maths lab.");
+   else if(is.quiz>was.quiz)toast("✍️ Mom or Dad answered your math question. Look in the Math lab.");
    else if(is.note>was.note){const gift=S.notes.filter(n=>n.ts>was.note).reduce((a,n)=>a+(n.p||0),0);toast((gift?`💌 A note from Mom or Dad, with +${gift} ★!`:"💌 A note from Mom or Dad is on Today.")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
    else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
    else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
