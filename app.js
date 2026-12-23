@@ -203,7 +203,7 @@ const R=[
  ["Teaching children the types of story problem helped struggling first graders more than practising numbers alone.","Fuchs et al. 2021, randomised study of 391 children","Story maths: find the picture that fits the story, then solve it","moderate"],
  ["Number lines, pictures of quantities and story problems are recommended for children who find maths hard.","What Works Clearinghouse practice guide, 2021","Jump the line, bar pictures and story maths","strong"],
  ["Mixed practice of different problem types beat practising one type at a time on later tests.","Rohrer, Dedrick & Stershic 2015","Every mission mixes three different games; missed sums come back on later days","moderate"],
- ["Older children tried harder when they were teaching a computer character than when learning for themselves.","Chase et al. 2009","He helps Bolt find mistakes, and writes questions for Mom and Dad","moderate"],
+ ["Older children tried harder when they were teaching a computer character than when learning for themselves.","Chase et al. 2009","He helps his maths friend find mistakes, and writes questions for Mom and Dad","moderate"],
  ["Families who did short maths stories together saw gains in first grade. Other researchers questioned the size of the effect.","Berkowitz et al. 2015","One maths thing to talk about at dinner, and one to try with no screen","mixed"],
  ["Playing simple number board games improved young children's number sense.","Siegler & Ramani 2008","Family maths games in the plan","moderate"],
  ["When maths-anxious parents help a lot with homework, children learn less and become more anxious.","Maloney et al. 2015","Plan: never say \"I'm bad at maths\"; keep help calm and short","moderate"],

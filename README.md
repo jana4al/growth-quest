@@ -20,7 +20,7 @@ With sync, a parent signs in with email and password, adds each child, and gets 
 - `index.html`, `app.js`: the screens
 - `logic.js`: default schedule and the rules that turn events into stars and levels
 - `store.js`: saving, sync, sign-in and child codes
-- `lab.js`, `maths.js`: Bolt's maths lab (ten games, a daily mission, the parent report) and the questions and answers behind it
+- `lab.js`, `maths.js`: the maths lab (a friend he names, ten games, a daily mission, the parent report) and the questions and answers behind it
 - `supabase/setup.sql`: tables and access rules
 - `vendor/supabase.js`: supabase-js 2.121.0, bundled
 - `sw.js`, `manifest.webmanifest`, `icons/`: install and offline support

@@ -1,4 +1,4 @@
-// All the maths behind Bolt's lab: makes the questions and knows the answers. No screens here, so it can be tested alone.
+// All the maths behind the lab: makes the questions and knows the answers. {F} stands for the friend he named. No screens here, so it can be tested alone.
 const int=(a,b,rnd)=>a+Math.floor(rnd()*(b-a+1));
 const pick=(a,rnd)=>a[Math.floor(rnd()*a.length)];
 const mix=(a,rnd)=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=int(0,i,rnd);[x[i],x[j]]=[x[j],x[i]]}return x};
@@ -33,13 +33,13 @@ export function quick(lv,due=[],rnd=Math.random,total=5){const ks=mix(due.filter
  while(ks.length<total){const k=newFact(lv,rnd);if(!ks.includes(k))ks.push(k)}
  return ks.map(fact)}
 
-// ---------- catch Bolt's mistake: each wrong claim comes from a named, real kind of mistake ----------
+// ---------- catch the mistake: each wrong claim comes from a named, real kind of mistake ----------
 export const MISTAKES={
- less:"Bolt counted one too few",more:"Bolt counted one too many",
- minus:"Bolt took away instead of adding",plus:"Bolt added instead of taking away",
- both:"Bolt added the two numbers instead of finding the gap",
- sum:"Bolt added the numbers instead of making groups",fewer:"Bolt missed a whole group",extra:"Bolt counted a group twice",
- carry:"Bolt forgot the extra ten",swap:"Bolt took the ones the wrong way round"};
+ less:"{F} counted one too few",more:"{F} counted one too many",
+ minus:"{F} took away instead of adding",plus:"{F} added instead of taking away",
+ both:"{F} added the two numbers instead of finding the gap",
+ sum:"{F} added the numbers instead of making groups",fewer:"{F} missed a whole group",extra:"{F} counted a group twice",
+ carry:"{F} forgot the extra ten",swap:"{F} took the ones the wrong way round"};
 export const SKILLS={add:"adding",sub:"taking away",miss:"missing numbers",times:"groups (times)",add2:"adding big numbers",sub2:"taking away big numbers"};
 export function sum(skill,wrong,rnd=Math.random){
  let a,b,answer,text,cases;
@@ -62,12 +62,12 @@ export function mission(total,rnd=Math.random,lv=1){
 // ---------- story maths ----------
 // Every tale has a beginning, four moments and an end. A maths problem sits inside each moment.
 const TALES=[
- {title:"The robot market",who:"Bolt",pal:"Mia",place:"shop",box:"boxes",one:"box",job:"shop window",th:["springs","wheels","batteries","lamps"],gone:"are sold",open:"Bolt has opened a tiny shop. The sign says ALL ROBOTS WELCOME. It is a little crooked.",beats:["The first robot rolls in and beeps twice.","Then a very tall robot bumps its head on the sign.","A queue! Bolt has never seen a queue before.","It is almost closing time."],end:"Bolt turns the sign to CLOSED and straightens it at last. \"Good counting, partner.\""},
- {title:"The island with no name",who:"Captain Zoe",pal:"Bolt",place:"cave",box:"chests",one:"chest",job:"treasure map",th:["shells","coins","maps","pearls"],gone:"are washed away",open:"The boat bumps onto the sand. No footprints. No flag. Only a trail of old bottles.",beats:["Inside the first bottle is a note: COUNT CAREFULLY.","A parrot copies everything the captain says.","The tide is coming in, quickly.","At last, something shines in the dark."],end:"The captain writes a name on the map: Counting Island."},
- {title:"Night at the library",who:"Omar",pal:"Bolt",place:"reading room",box:"shelves",one:"shelf",job:"big display",th:["books","comics","bookmarks","puzzles"],gone:"are borrowed",open:"The lights go out and the library door clicks shut. Omar is not scared. Not very.",beats:["Something is moving behind the tall shelves.","It is only Bolt, reading by the light of its own nose.","The clock strikes eight. A page turns all by itself.","Footsteps! Somebody has a key."],end:"The librarian laughs. \"You tidied everything? Come back any night you like.\""},
+ {title:"The midnight market",who:"{F}",pal:"Mia",place:"shop",box:"boxes",one:"box",job:"shop window",th:["springs","wheels","batteries","lamps"],gone:"are sold",open:"{F} has opened a tiny shop that sells things only at night. The sign says EVERYONE WELCOME. It is a little crooked.",beats:["The first customer knocks twice.","Then a very tall giraffe bumps its head on the sign.","A queue! {F} has never seen a queue before.","It is almost closing time."],end:"{F} turns the sign to CLOSED and straightens it at last. \"Good counting, partner.\""},
+ {title:"The island with no name",who:"Captain Zoe",pal:"{F}",place:"cave",box:"chests",one:"chest",job:"treasure map",th:["shells","coins","maps","pearls"],gone:"are washed away",open:"The boat bumps onto the sand. No footprints. No flag. Only a trail of old bottles.",beats:["Inside the first bottle is a note: COUNT CAREFULLY.","A parrot copies everything the captain says.","The tide is coming in, quickly.","At last, something shines in the dark."],end:"The captain writes a name on the map: Counting Island."},
+ {title:"Night at the library",who:"Omar",pal:"{F}",place:"reading room",box:"shelves",one:"shelf",job:"big display",th:["books","comics","bookmarks","puzzles"],gone:"are borrowed",open:"The lights go out and the library door clicks shut. Omar is not scared. Not very.",beats:["Something is moving behind the tall shelves.","It is only {F}, reading under a blanket with a torch.","The clock strikes eight. A page turns all by itself.","Footsteps! Somebody has a key."],end:"The librarian laughs. \"You tidied everything? Come back any night you like.\""},
  {title:"The highest camp",who:"Ravi",pal:"Mia",place:"big tent",box:"bags",one:"bag",job:"long climb",th:["ropes","torches","apples","blankets"],gone:"roll down the hill",open:"The mountain is so tall that its top is always asleep in a cloud.",beats:["The path splits in two. Ravi picks the steep one.","Wind! Hold on to everything.","They stop to rest, and a goat stops too.","The cloud opens. There is the top."],end:"They sit on the highest rock and share the last apple with the goat."},
  {title:"The bakery at dawn",who:"Mia",pal:"Omar",place:"warm oven room",box:"trays",one:"tray",job:"school fair",th:["rolls","muffins","pies","cookies"],gone:"are eaten",open:"It is still dark, but the bakery window glows orange. Something smells wonderful.",beats:["Flour is everywhere. Even the cat is white.","The oven goes PING.","The first customer presses a nose to the window.","Oh no. The cat has found the butter."],end:"By sunrise the shelves are full, and so is the cat."},
- {title:"Lost moon base",who:"Bolt",pal:"Zoe",place:"moon base",box:"crates",one:"crate",job:"signal tower",th:["batteries","cables","moon rocks","tools"],gone:"float away",open:"\"Hello? Moon base?\" Nobody answers. Bolt lands with a very small bump.",beats:["The door opens slowly. Dust floats like snow.","A green light blinks in the corner.","The floor hums. Something is waking up.","The big screen flickers on."],end:"\"Moon base here,\" says a sleepy voice. \"We were only napping.\""},
+ {title:"Lost moon base",who:"{F}",pal:"Zoe",place:"moon base",box:"crates",one:"crate",job:"signal tower",th:["batteries","cables","moon rocks","tools"],gone:"float away",open:"\"Hello? Moon base?\" Nobody answers. {F} lands with a very small bump.",beats:["The door opens slowly. Dust floats like snow.","A green light blinks in the corner.","The floor hums. Something is waking up.","The big screen flickers on."],end:"\"Moon base here,\" says a sleepy voice. \"We were only napping.\""},
  {title:"The jungle bridge",who:"Zoe",pal:"Ravi",place:"tree house",box:"baskets",one:"basket",job:"new bridge",th:["planks","ropes","mangoes","bamboo poles"],gone:"fall into the river",open:"The old bridge is broken, and the monkeys are on the wrong side of the river.",beats:["The smallest monkey waves with both hands.","A frog sits down on the plans.","It rains for one minute, very hard.","Only one gap is left."],end:"The monkeys cross one by one. The smallest one crosses twice, just for fun."},
  {title:"The great toy rescue",who:"Omar",pal:"Mia",place:"attic",box:"drawers",one:"drawer",job:"toy hospital",th:["marbles","buttons","blocks","toy cars"],gone:"go missing",open:"A sign on the attic door says TOY HOSPITAL. PLEASE KNOCK SOFTLY.",beats:["The first patient is a bear with one ear.","A wind-up mouse runs in circles and will not stop.","Someone is hiding under the blanket.","One last toy, right at the bottom."],end:"Every toy is mended. Omar changes the sign: TOY HOSPITAL. EVERYONE IS WELL."}];
 export const KINDS={join:"putting together",take:"taking away",miss:"finding what is missing",compare:"comparing",fewer:"tricky \"fewer\" stories",groups:"equal groups",share:"sharing equally",start:"finding the start",two:"two-step stories",plus:"groups and some more"};
@@ -162,8 +162,11 @@ export function rowsGame(lv,rnd=Math.random){const all=mix(SEEDS[lv-1],rnd).map(
 // ---------- race to 21: add 1, 2 or 3; whoever lands on 21 wins ----------
 export const GOAL=21,most=(at)=>Math.min(3,GOAL-at);
 export const best=at=>(GOAL-at)%4; // 0 = no winning step from here
-export function boltStep(at,lv,rnd=Math.random){const b=best(at),smart=GOAL-at<=3||rnd()<[0,.4,.75,1][lv-1];return b&&smart?b:int(1,most(at),rnd)}
+export function friendStep(at,lv,rnd=Math.random){const b=best(at),smart=GOAL-at<=3||rnd()<[0,.4,.75,1][lv-1];return b&&smart?b:int(1,most(at),rnd)}
 
 // ---------- his own story problem ----------
 export function seed(lv,rnd=Math.random){const top=[9,12,25,30][lv-1],a=int(3,top,rnd),b=int(2,top,rnd),n=int(2,5,rnd),g=pick([2,3,5,10],rnd);
  return pick([picture.join(a,b),picture.take(a+b,b),...(lv>1?[picture.groups(n,g),picture.gap(a+b,a)]:[]),...(lv>2?[picture.share(n*g,n),picture.plus(n,g,int(2,6,rnd))]:[])],rnd)}
+
+// names already used in the tales would make a problem impossible to read
+export const TAKEN=["mia","omar","ravi","zoe","captain zoe","seven","captain","mom","dad"];
