@@ -1,5 +1,6 @@
 import {MAXLV,isFact} from "./maths.js";
 import {GAMES,SKILL} from "./grade2.js";
+import {BOOK,KIND} from "./stories.js";
 // Data and rules. State is rebuilt from a list of events, so devices never overwrite each other.
 // a child's tick that reaches the server after this waits for a parent; earlier ones keep their stars
 export const APPROVAL_FROM=Date.parse("2026-12-22T03:11:38Z");
@@ -60,7 +61,7 @@ const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"Library or bookshop trip","30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
 const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,earned:0,lvl:0,save:0,give:0,good:{},
- tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Math",until:"",focus:"Say how I worked it out"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{},lab:{},labDay:{},fix:{},stump:[],friend:null,skill:{},focus:null});
+ tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Math",until:"",focus:"Say how I worked it out"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{},lab:{},labDay:{},fix:{},stump:[],friend:null,skill:{},focus:null,read:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)>=5)return Object.assign(DEF(),o);
@@ -108,6 +109,14 @@ function mathsOnly(S){
  S.rewards=S.rewards.map(r=>r.t=="Library or bookshop trip"?{...r,t:"Library or bookstore trip"}:r);
  if((S.hard.what=="Chess"&&S.hard.focus=="Use the thinking card before every move"||S.hard.what=="Maths"&&S.hard.focus=="Say how I worked it out")&&!S.hard.until)S.hard={what:"Math",until:"",focus:"Say how I worked it out"};
  return S}
+
+// ---------- stories ----------
+// the story he read on this day, if any
+export const readOn=(S,k)=>Object.keys(S.read).find(id=>S.read[id].day==k)||"";
+// each story counts once, with his first tries. It travels as a "math" event, a kind the database already lets a child send
+function readResult(S,p,ts){const s=BOOK[p.id];if(!s||S.read[p.id])return;const by={};
+ for(const k of Object.keys(KIND))if(p.by&&p.by[k]!=null)by[k]=p.by[k]?1:0;
+ S.read[p.id]={day:p.day,right:Math.min(s.q.length,num(p.right)),total:s.q.length,by};addLog(S,ts,"Read a story: "+s.t,0)}
 
 // ---------- math lab ----------
 export const WARM=["quick","catch"],MAIN=["story","line","balance",...GAMES],PUZZLE=["detective","pyramid","rows","race","stump"],FLOWS=[...WARM,...MAIN,...PUZZLE];
@@ -182,7 +191,7 @@ export function apply(S,e){
  case "goal":if(p.dream!==undefined){S.dream=String(p.dream);break}if(!bad(p.week))S.goals[p.week]={goal:p.goal,when:p.when,then:p.then,done:!!p.done};break;
  case "refl":if(!bad(p.week)){if(!S.refl[p.week])addLog(S,ts,"Sunday talk together",0);S.refl[p.week]=p.o}break;
  case "hard":S.hard={what:p.what,until:p.until,focus:p.focus};break;
- case "math":if(p.lab){if(!stale(p.day))labResult(S,p,ts,e.id);break}
+ case "math":if(p.lab){if(!stale(p.day))p.lab=="read"?readResult(S,p,ts):labResult(S,p,ts,e.id);break}
   if(p.bolt){if(stale(p.day)||S.boltMaths[p.day])break;const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));
    S.boltMaths[p.day]={right,total,unsure:Math.min(total,num(p.unsure)),missed:(Array.isArray(p.missed)?p.missed:[]).filter(x=>["adding","taking away","missing numbers","groups (times)"].includes(x)).slice(0,10)};
    addLog(S,ts,"Math mission: spotted "+right+" of "+total,0);break}

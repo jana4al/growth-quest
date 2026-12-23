@@ -227,6 +227,9 @@ body.nokid #parentBody>:not(#family):not(#acctRow),body.nokid nav{display:none}
 .steps{margin:12px 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:8px;max-width:640px}.steps li{counter-increment:s;background:var(--bg);border-radius:12px;padding:10px 14px 10px 50px;position:relative;font-size:18px}.steps li::before{content:counter(s);position:absolute;left:12px;top:9px;width:28px;height:28px;border-radius:50%;background:var(--sun);color:#17203a;font-weight:800;display:grid;place-items:center;font-size:16px}
 .how2{margin:10px 0}.how2 summary{font-weight:800;min-height:32px;cursor:pointer}.mq.sm{font-size:40px;margin:6px 0 10px}.pickS{border-color:var(--sun)}
 .skills{display:flex;flex-wrap:wrap;gap:8px}.skills button{background:var(--bg);font-size:16px}.chip{display:inline-block;border-radius:10px;padding:3px 10px;margin:3px 0;font-weight:700;font-size:14px;border:2px solid var(--line)}.chip.new{background:transparent;color:inherit}.chip.strong{background:#d6f3ec;border-color:#13a38a;color:#17203a}.chip.learning{background:#fff2b8;border-color:#e0a800;color:#17203a}.chip.help{background:#ffe3e4;border-color:#ff5a5f;color:#17203a}#lab h4{margin:12px 0 4px}
+.page{max-width:60ch;font-size:21px;line-height:1.7}.page p{margin:0 0 16px}.wd{all:unset;cursor:pointer;border-bottom:3px dotted var(--sky);font-weight:700}.wd:focus-visible{outline:3px solid var(--coral);border-radius:4px}.page .fb{margin:-6px 0 16px;font-size:18px}@media(prefers-color-scheme:dark){.wd{border-color:#8fb4ff}}
+.opts.col{flex-direction:column;max-width:560px}.opts.col button{font:700 19px/1.3 Nunito,sans-serif;text-align:start;padding:12px 16px}#stories blockquote{margin:12px 0;padding:12px 16px;border-inline-start:5px solid var(--sun);background:var(--bg);border-radius:12px;font-size:19px;line-height:1.6;max-width:60ch}
+#stories{scroll-margin-top:72px}#stories .lr{grid-template-columns:minmax(130px,200px) minmax(0,1fr) 64px!important}.rep.first{border-top:0;margin-top:0;padding-top:0;margin-bottom:24px}
 .rep{border-top:2px solid var(--line);margin-top:22px}.lr{grid-template-columns:minmax(130px,200px) minmax(0,1fr) 48px!important;margin-top:8px;max-width:640px}.lr small{color:var(--mute)}
 .story{margin-top:12px}.story summary{font-weight:800}.dinner{font-size:18px}
 [hidden]{display:none!important}
@@ -285,6 +288,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
  <button class="on" data-v="today">Today</button>
  <button data-v="grow">My growth</button>
  <button data-v="practice">Math lab</button>
+ <button data-v="read">Stories</button>
  <button data-v="shop">Jars & rewards</button>
  <button data-v="why">Plan & research</button>
  <button data-v="parent" id="navParent">Parent settings</button>
@@ -370,6 +374,10 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
 
 <section id="practice" class="view">
  <div class="box" id="lab"></div>
+</section>
+
+<section id="read" class="view">
+ <div class="box" id="stories"></div>
 </section>
 
 <section id="shop" class="view">

@@ -1,5 +1,6 @@
 import * as store from "./store.js";
 import * as lab from "./lab.js";
+import * as stories from "./read.js";
 import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,rate,fmt12,DEF,weekStars} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body & health","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
@@ -166,7 +167,7 @@ function render(){
  $("payInt").disabled=S.intWeek==wkk||S.save<1;
  const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(S,t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
  $("grads").innerHTML=ready6.map(([t,[a,b]])=>`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
- lab.render();
+ lab.render();stories.render();
  edit();
 }
 
@@ -202,6 +203,7 @@ const R=[
  ["Reacting to tantrums by giving in teaches that crying works; calm attention to calm behavior reduces outbursts.","Kazdin, Parent Management Training","Plan: stay warm, don't change the answer, praise him once calm","strong"],
  ["Teaching children the types of story problem helped struggling first graders more than practicing numbers alone.","Fuchs et al. 2021, randomised study of 391 children","Story math: find the picture that fits the story, then solve it","moderate"],
  ["Number lines, pictures of quantities and story problems are recommended for children who find math hard.","What Works Clearinghouse practice guide, 2021","Jump the line, bar pictures and story math","strong"],
+ ["Children understand more when they are taught to ask and answer questions about a text, look back in it, and retell it.","What Works Clearinghouse practice guide, 2010 (kindergarten to 3rd grade)","Stories page: look back after a wrong answer, then retell and talk","strong"],
  ["Mixed practice of different problem types beat practicing one type at a time on later tests.","Rohrer, Dedrick & Stershic 2015","Every mission mixes three different games; missed sums come back on later days","moderate"],
  ["Older children tried harder when they were teaching a computer character than when learning for themselves.","Chase et al. 2009","He helps his math friend find mistakes, and writes questions for Mom and Dad","moderate"],
  ["Families who did short math stories together saw gains in first grade. Other researchers questioned the size of the effect.","Berkowitz et al. 2015","One math thing to talk about at dinner, and one to try with no screen","mixed"],
@@ -365,7 +367,7 @@ async function renderKids(){if(role!="parent")return;let devs=[];try{devs=await 
  $("kidList").innerHTML=kids.map(k=>`<div class="req"><span><b>${esc(k.avatar)} ${esc(k.name)}</b>${k.id==childId?' <span class="tag">showing now</span>':""}<br><span class="tag">${devs.filter(d=>d.child_id==k.id).length} device(s) connected</span></span><span class="row">${k.id==childId?"":`<button class="sm" data-kid="${esc(k.id)}">Show</button>`}<button class="sm go" data-code="${esc(k.id)}">Get code</button>${devs.filter(d=>d.child_id==k.id).map((d,i)=>`<button class="sm" data-dev="${esc(d.user_id)}">Disconnect ${i+1}</button>`).join("")}</span></div>`).join("")||`<p class="note">Add your child, then get a code for the child's device.</p>`}
 
 function onSession(x){
- if((x.childId||null)!==childId)lab.leave();
+ if((x.childId||null)!==childId){lab.leave();stories.leave()}
  role=x.role;kids=x.children||[];childId=x.childId||null;parent=role=="parent"||(role=="local"&&remembered());
  if(role=="none"&&$("auth").hidden)pick();$("auth").hidden=role!="none"&&!recovering;
  if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
@@ -375,6 +377,7 @@ function onSession(x){
  if(role=="parent"){$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
 lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p),focus:id=>dispatch("focus",{id,day:key(new Date())})});
+stories.init({el:$("stories"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render()};
 setInterval(newDay,30000);document.addEventListener("visibilitychange",newDay);
 render();
