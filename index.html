@@ -160,12 +160,8 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 .calm{margin-bottom:16px}
 .mq{font:800 clamp(40px,9vw,64px)/1 "Baloo 2",sans-serif;margin:10px 0 14px}
 .mrow{display:flex;gap:10px;flex-wrap:wrap}.mrow input{flex:1 1 140px;font-size:24px;font-weight:800}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.chips button{font-size:15px;min-height:40px;padding:4px 12px}
 .fb{border-radius:14px;padding:10px 14px;margin-top:12px}
 .fb.y{background:#d6f3ec;color:#17203a}.fb.n{background:#ffe3e4;color:#17203a}
-.card3{background:#17203a;color:#fff;border-radius:20px;padding:18px}
-.card3 ol{margin:8px 0 0;padding-inline-start:22px}.card3 li{margin-bottom:6px}
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin:12px 0 28px}
 .plan>div{background:var(--card);border-radius:18px;padding:16px;border-top:8px solid var(--c)}
 .plan p{margin:6px 0}.plan ul{margin:6px 0;padding-inline-start:20px}
@@ -185,19 +181,37 @@ body.nokid #parentBody>:not(#family):not(#acctRow),body.nokid nav{display:none}
 .task.redo{box-shadow:inset 0 0 0 3px var(--sun)}.task.redo .tick{border-color:var(--sun);border-width:4px}
 .again{display:block;background:#fff2b8;color:#17203a;border-radius:10px;padding:6px 10px;margin-top:4px}
 .req.why{flex-direction:column;align-items:flex-start}.req.why input{flex:1 1 220px}
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,440px);margin:8px auto 12px;border:3px solid #17203a;border-radius:8px;overflow:hidden}
-.board .sq{aspect-ratio:1;padding:0;border:0;border-radius:0;min-height:0;min-width:0;display:grid;place-items:center;font-size:clamp(24px,8vw,38px);line-height:1;position:relative}
-.board .sq.l{background:#eeeed2}.board .sq.d{background:#769656}
-.board .w{color:#fff;background:#2557c2;border-radius:50%;width:80%;aspect-ratio:1;display:grid;place-items:center;font-size:.75em}.board .k{color:#111}
-.board .sq.from{box-shadow:inset 0 0 0 4px #3f7be0}.board .sq.to{animation:flash 1s ease-in-out infinite alternate}
-.board .sq.sel,.board .sq.saved{box-shadow:inset 0 0 0 4px #ffc93c;background:#fff2b8}.board .sq.danger{background:#ff8a8e}
-.board .sq.can::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:#17203a;opacity:.45}
-@keyframes flash{from{background:#ffc93c}to{background:#ff9d2e}}
-@media (prefers-reduced-motion:reduce){.board .sq.to{animation:none;background:#ffc93c}}
 .blk{display:flex;gap:4px;margin:4px 0;flex-wrap:nowrap}.blk i{width:min(8vw,32px);aspect-ratio:1;border-radius:6px;border:2px solid #17203a}
 .blk i.one{background:#3f7be0}.blk i.two{background:#ff9d2e}.blk i.gap{border-style:dashed;border-color:#8b93ab}
 .blk i.gone{background:linear-gradient(45deg,transparent 44%,#17203a 44%,#17203a 56%,transparent 56%),#cfd6e6}.split{height:8px}
-#bolt .row{margin:8px 0}#bolt button.on{background:var(--sun);color:#17203a;border-color:#17203a}
+#lab .row{margin:10px 0}#lab button.on{background:var(--sun);color:#17203a;border-color:#17203a}
+#lab{padding:clamp(14px,2.5vw,26px);scroll-margin-top:76px}#lab h3{margin-top:18px}.big{font:800 1.5em/1 "Baloo 2",sans-serif;color:var(--coral)}.big2{font:800 28px/1.1 "Baloo 2",sans-serif;margin:14px 0 4px}
+.labtop{display:flex;justify-content:space-between;gap:16px;align-items:center}.labtop p{margin:0}.rocket{width:clamp(84px,16vw,130px);flex:none}.rocket .todo{opacity:.13;filter:grayscale(1)}
+@media(prefers-color-scheme:dark){.rocket{background:#eef2ff;border-radius:16px}}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}.slots{display:grid;gap:14px}
+.game{display:flex;gap:12px;align-items:center;text-align:start;width:100%;padding:12px 14px;background:var(--bg);border-radius:18px;font-weight:400}
+.game .ico{font-size:30px;line-height:1;width:38px;text-align:center;flex:none}.game b{display:block;font:800 19px/1.15 "Baloo 2",sans-serif}.game small{font-size:14px;color:var(--mute)}
+.game.done{border:2px solid var(--leaf)}.game.done .ico{color:var(--leaf)}.new{font:800 12px Nunito,sans-serif;background:var(--sun);color:#17203a;border-radius:8px;padding:1px 7px;margin-inline-start:6px}
+.batt{display:flex;gap:4px;border:3px solid var(--mute);border-radius:10px;padding:4px;width:max-content;margin:12px 0}.batt i{width:22px;height:20px;border-radius:4px;background:var(--line)}.batt i.on{background:var(--leaf)}
+.labhead{justify-content:space-between;margin-top:0!important;font-size:18px}.pips{display:flex;gap:5px}.pips i{width:12px;height:12px;border-radius:50%;background:var(--line)}.pips i.on{background:var(--leaf)}.pips i.now{background:var(--sun);box-shadow:0 0 0 2px var(--ink)}
+.fb.hint{background:#fff2b8;color:#17203a}.tale{font-size:19px;line-height:1.6;max-width:62ch}.clue{font:800 21px/1.3 "Baloo 2",sans-serif;background:var(--bg);border-radius:14px;padding:12px 16px}
+.ans{align-items:center;margin-top:14px}.ans label{flex:none}.mrow.ans input{flex:0 1 130px}.ans button{min-width:96px}
+.pics{display:grid;gap:12px;max-width:560px}.pics button{padding:12px 14px;background:var(--bg)}.pics button:disabled{opacity:.3}
+.pic{display:grid;gap:5px;max-width:520px;font:800 19px "Baloo 2",sans-serif;margin:6px 0}.pic .bar4{display:flex;gap:3px}.pic i{font-style:normal;min-height:40px;display:grid;place-items:center;border-radius:8px;border:2px solid #17203a;color:#17203a;background:#a9c6ff;white-space:nowrap;overflow:hidden}
+.pic .b2{background:#ffc48a}.pic .b3{background:#c9e8a8}.pic .bq{background:#fff;border-style:dashed}.pic .bx{background:repeating-linear-gradient(45deg,#e3e7f1 0 7px,#c3cad9 7px 10px)}
+.pic .whole{border:solid var(--ink);border-width:3px 3px 0;border-radius:6px 6px 0 0;height:18px;margin-top:16px;text-align:center}.pic .whole span{position:relative;top:-18px;background:var(--bg);color:var(--ink);padding:0 10px;border-radius:8px}
+#nline,#jline{width:100%;max-width:760px;display:block;background:var(--bg);border-radius:14px;margin:8px 0}#nline{touch-action:none;cursor:pointer}.ln{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+#nline text,#jline text,.scale text{font:800 19px "Baloo 2",sans-serif;text-anchor:middle;fill:var(--ink)}#lab svg .good{fill:var(--leaf)}#jline .sm{font-size:16px}#jline .flag{font-size:26px}
+.arc{fill:none;stroke:#3f7be0;stroke-width:3}.arc.back{stroke:#ff7a2f}.hop{font-size:20px;min-width:64px}.scale{width:min(100%,440px);display:block;margin:0 auto}.pa{fill:#a9c6ff}.pb{fill:#ffc48a}.scale .pan{fill:#17203a}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;max-width:520px;margin:12px 0}.cards button{font:800 24px "Baloo 2",sans-serif;min-height:58px;padding:4px;background:var(--bg);opacity:1}
+.cards .tap{background:#ffe3e4;color:#17203a;border-color:var(--coral);text-decoration:line-through}.cards .gone{opacity:.22;text-decoration:line-through}.cards .hit{background:var(--sun);color:#17203a;border-color:#17203a}
+.pyr{display:grid;gap:5px;justify-items:center;margin:12px 0}.pyr div{display:flex;gap:5px}.pyr div>*{width:clamp(58px,17vw,84px);height:54px;border-radius:8px;border:2px solid #17203a;display:grid;place-items:center;font:800 23px "Baloo 2",sans-serif;text-align:center;background:#ffc48a;color:#17203a;padding:2px}
+.pyr div>input{background:#fff;border-style:dashed}.pyr div>.mine{background:#d6f3ec}.pyr div>.bad{border:3px solid var(--coral)}.pyr .fb{margin:6px 0}.pyr>button{margin-top:6px;min-width:120px}
+.step{display:flex;align-items:center;gap:8px;font-weight:800}.step b{font:800 26px "Baloo 2",sans-serif;min-width:34px;text-align:center}.step button{min-width:46px;font-size:20px;padding:0}
+.dots{display:grid;gap:6px;margin:12px 0;max-width:330px}.dots i{aspect-ratio:1;border-radius:50%;background:var(--leaf)}
+.track{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:460px;margin:12px 0}.track i{font:800 17px "Baloo 2",sans-serif;display:grid;place-items:center;min-height:42px;border-radius:10px;background:var(--bg);border:2px solid var(--line)}.track .end{border-color:var(--sun);border-width:4px}.track .p0{background:#3f7be0;color:#fff}.track .p1{background:#ff9d2e;color:#17203a}
+.stump{display:grid;gap:8px;max-width:560px}.stump input{max-width:140px}.stump button{justify-self:start}
+.rep{border-top:2px solid var(--line);margin-top:22px}.lr{grid-template-columns:minmax(130px,200px) minmax(0,1fr) 48px!important;margin-top:8px;max-width:640px}.lr small{color:var(--mute)}
 .story{margin-top:12px}.story summary{font-weight:800}.dinner{font-size:18px}
 [hidden]{display:none!important}
 /* his view has no parent pages; with accounts there is no PIN */
@@ -254,7 +268,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
 <nav><div class="wrap" role="tablist">
  <button class="on" data-v="today">Today</button>
  <button data-v="grow">My growth</button>
- <button data-v="practice">Maths & chess</button>
+ <button data-v="practice">Maths lab</button>
  <button data-v="shop">Jars & rewards</button>
  <button data-v="why">Plan & research</button>
  <button data-v="parent" id="navParent">Parent settings</button>
@@ -339,38 +353,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
 </section>
 
 <section id="practice" class="view">
- <div class="box" id="bolt" style="margin-bottom:16px"></div>
- <div class="grid2">
-  <div class="box">
-   <h2>Maths sprint</h2>
-   <p class="note" style="margin-top:0">10 questions, no timer. Wrong answers come back at the end so your brain gets a second try.</p>
-   <div class="chips" id="skills"></div>
-   <div id="mathBox"></div>
-  </div>
-  <div>
-   <div class="card3">
-    <h2 style="color:#fff">Chess thinking card</h2>
-    <p style="margin:0">Before every move, ask:</p>
-    <ol><li><b>What did their move do?</b> What is it attacking or planning?</li>
-     <li><b>Checks, captures, threats.</b> First for them, then for me.</li>
-     <li><b>Blunder check.</b> After my move, is every piece safe? Count attackers and defenders.</li>
-     <li>Only then: touch the piece.</li></ol>
-    <p style="margin:10px 0 0;opacity:.85">Say the steps quietly in your head. Sit on your hands until you've done them.</p>
-   </div>
-   <div class="box" style="margin-top:16px">
-    <h2>After a game</h2>
-    <div class="row" style="align-items:flex-start">
-     <div class="q" style="flex:1 1 140px"><label for="cRes">I played</label><select id="cRes"><option>Slow game: won</option><option>Slow game: lost</option><option>Slow game: draw</option><option>Puzzles</option></select></div>
-     <div class="q" style="flex:1 1 140px"><label for="cCard">Thinking card</label><select id="cCard"><option value="all">Every move</option><option value="some">Some moves</option><option value="no">Forgot</option></select></div>
-    </div>
-    <div class="q"><label for="cLesson">The one moment I'll remember</label><input id="cLesson" placeholder="I moved my queen and forgot the knight was attacking it"></div>
-    <button class="go" id="saveChess">Save review</button>
-    <p class="note">Reviewing matters more than winning. Losing and learning is how chess players get strong.</p>
-    <p class="tag" id="chessStat"></p>
-    <ul class="log" id="chessLog" style="max-height:220px"></ul>
-   </div>
-  </div>
- </div>
+ <div class="box" id="lab"></div>
 </section>
 
 <section id="shop" class="view">
@@ -390,7 +373,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
 
 <section id="why" class="view">
  <h2>The plan for this year</h2>
- <p class="lead">He's 7, a quick learner who loves reading, puzzles and chess. Four goals, each with what the app does and what you say.</p>
+ <p class="lead">He's 7, a quick learner who loves reading and puzzles. Three goals, each with what the app does and what you say.</p>
  <div class="plan">
   <div style="--c:var(--home)"><h3>1. Routines without reminders</h3>
    <p>At 7, the brain's planning system is still growing, so reminders are normal. Fade them in steps instead of stopping suddenly.</p>
@@ -398,11 +381,8 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
   <div style="--c:var(--heart)"><h3>2. Arguing and crying for praise</h3>
    <p>He has learned that a yes always comes. Keep your love unconditional and your feedback honest.</p>
    <ul><li>Feeling first: "You really hoped it was right."</li><li>Then process: "I like how you tried the second step."</li><li>Then truth with "yet": "This bit isn't right yet. Let's find it together."</li><li>If he cries, stay calm and kind, but don't change the answer. Praise him when he calms down.</li><li>Ask him to check his own work first: "Which part are you sure of?"</li></ul></div>
-  <div style="--c:var(--mind)"><h3>3. Chess: knowing vs doing</h3>
-   <p>Knowing a rule and using it under pressure are different skills. The gap closes with a thinking routine, slow games and reviews.</p>
-   <ul><li>Daily: 3 tactics puzzles (he loves puzzles).</li><li>Weekly: one slow game with you, using the thinking card.</li><li>After every game: find the one moment to remember.</li></ul></div>
-  <div style="--c:var(--money)"><h3>4. Maths: loves it, still building</h3>
-   <ul><li>10 minutes a day of the maths sprint: short and often beats long and rare.</li><li>Mix skills, don't drill one: mixed practice sticks better.</li><li>Use objects and drawings first (coins, Lego, number lines), then numbers.</li><li>Play maths games: dice, cards, Shut the Box, Sudoku, KenKen.</li><li>Never say "I'm bad at maths" in front of him.</li></ul></div>
+  <div style="--c:var(--mind)"><h3>3. Maths: loves it, still building</h3>
+   <ul><li>One mission a day in the Maths lab: a warm-up, a main game and a puzzle, about 10 minutes in all.</li><li>Ask "How did you get it?" even when the answer is right.</li><li>Let him draw the story before he picks a sum.</li><li>Use real things too: coins, Lego, dice, cards. The lab gives you one idea to try each night.</li><li>Never say "I'm bad at maths" in front of him.</li></ul></div>
  </div>
  <h2>Why it works: the research behind each feature</h2>
  <p class="lead">Children do best with warmth plus clear structure, a real say in their own life, and the feeling that they're getting better at things. Stars help build boring routines; they shouldn't be the reason for reading, kindness or play.</p>
@@ -489,7 +469,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
  <div id="acctRow" class="grid2" style="margin-top:20px">
   <div class="box" id="pinCard">
    <h2>Parent PIN and child mode</h2>
-   <p class="note" style="margin-top:0">With a PIN set, the app starts in child mode: he can tick today's tasks, use maths, chess and feelings, and ask for rewards. Only a parent can change settings, approve rewards, take stars out of the save jar or fix other days.</p>
+   <p class="note" style="margin-top:0">With a PIN set, the app starts in child mode: he can tick today's tasks, use the Maths lab and feelings, and ask for rewards. Only a parent can change settings, approve rewards, take stars out of the save jar or fix other days.</p>
    <div class="row"><input id="pinSet" type="password" inputmode="numeric" placeholder="4 to 8 digits" style="width:160px" autocomplete="new-password"><button id="pinSave">Set PIN</button></div>
    <label class="row" style="gap:8px;margin-top:12px;font-weight:700"><input type="checkbox" id="pinRemember"> This is a parent's device: stay in parent mode</label>
    <p class="note">Leave it unticked on his iPad. Parent mode then locks again when the app is closed or after 5 minutes without use.</p>

@@ -1,3 +1,4 @@
+import {MAXLV,isFact} from "./maths.js";
 // Data and rules. State is rebuilt from a list of events, so devices never overwrite each other.
 // a child's tick that reaches the server after this waits for a parent; earlier ones keep their stars
 export const APPROVAL_FROM=Date.parse("2026-12-22T03:11:38Z");
@@ -31,6 +32,7 @@ const fmt12=v=>{const [h,m]=String(v||"0:0").split(":").map(Number),ap=h<12?"AM"
 const tid=(time,days)=>"d"+time.replace(":","")+days.replace(/[^a-z0-9]/g,"");
 const R_=(time,t,sub,area,days,must=false)=>({id:tid(time,days),time,t,sub,area,pts:2,kind:"star",days,must});
 const G_=(time,t,sub,area,days)=>({id:tid(time,days),time,t,sub,area,pts:0,kind:"grow",days,must:false});
+const LABTASK=["Maths mission","3 short games with Bolt in the Maths lab"],GAMETASK=["Maths game with Mom or Dad","Race to 21, cards, dice or a board game"];
 const TASKS=()=>[
  R_("06:45","Morning routine, then English class","Make bed · brush and wash · get dressed · ready by 7:00 · breakfast after class","body","w:1,3,5",true),
  R_("07:00","Morning routine","Make bed · brush and wash · get dressed · breakfast","body","w:0,2,4,6",true),
@@ -43,12 +45,12 @@ const TASKS=()=>[
  G_("18:00","Math Pentathlon class","","mind","w:1"),
  R_("18:30","English grammar revision","10 minutes: quiz myself on Monday's lesson","mind","w:2"),
  R_("18:30","English grammar revision","10 minutes: quiz myself on Wednesday's lesson","mind","w:4"),
- G_("18:45","Brain time","Maths sprint and 3 chess puzzles","mind","w:2,5"),
- G_("18:40","Maths sprint","10 minutes","mind","w:3"),
+ G_("18:45",...LABTASK,"mind","w:2,5"),
+ G_("18:40",...LABTASK,"mind","w:3"),
  R_("10:00","Help cook a meal","","home","w:6"),
- G_("15:00","Slow chess game","With Mom or Dad, then find one moment to remember","mind","w:6"),
+ G_("15:00",...GAMETASK,"mind","w:6"),
  G_("11:00","Call or visit a grandparent","","heart","w:0"),
- G_("15:00","Brain time","Maths sprint and 3 chess puzzles","mind","w:0"),
+ G_("15:00",...LABTASK,"mind","w:0"),
  R_("19:00","Set or clear the table","","home","weekend"),
  G_("19:05","Healthy habits","Drink water · eat a fruit or vegetable · wash hands before food","body","all"),
  R_("19:45","Bedtime routine","Bath · brush teeth · pyjamas · bag ready · lights out on time","body","all",true),
@@ -57,7 +59,7 @@ const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
 const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,earned:0,lvl:0,save:0,give:0,good:{},
- tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Chess",until:"",focus:"Use the thinking card before every move"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{}});
+ tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Maths",until:"",focus:"Say how I worked it out"},notes:[],req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{},lab:{},labDay:{},fix:{},stump:[]});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)>=5)return Object.assign(DEF(),o);
@@ -95,6 +97,40 @@ function addHealth(S){if(S.health)return S;S.health=1;
  if(!S.tasks.some(t=>t.t=="Healthy habits"))S.tasks.push(TASKS().find(t=>t.t=="Healthy habits"));
  if(S.weekGoal==50)S.weekGoal=40;return S}
 
+// chess left the app (his chess class stays). Only the app's own old wording is changed, never a parent's
+function mathsOnly(S){
+ S.tasks=S.tasks.map(t=>{const was=t.t+"|"+(t.sub||""),to=["Brain time|Maths sprint and 3 chess puzzles","Maths sprint|10 minutes"].includes(was)?LABTASK:was=="Slow chess game|With Mom or Dad, then find one moment to remember"?GAMETASK:null;return to?{...t,t:to[0],sub:to[1]}:t});
+ if(S.hard.what=="Chess"&&S.hard.focus=="Use the thinking card before every move"&&!S.hard.until)S.hard={what:"Maths",until:"",focus:"Say how I worked it out"};
+ return S}
+
+// ---------- maths lab ----------
+export const WARM=["quick","catch"],MAIN=["story","line","balance"],PUZZLE=["detective","pyramid","rows","race","stump"],FLOWS=[...WARM,...MAIN,...PUZZLE];
+export const labLevel=(S,f)=>S.lab[f]?.lv||1;
+const part=h=>h.total?h.right/h.total:1;
+// one result: a perfect round, or two good ones in a row, moves him up; a round under half moves him down
+function labResult(S,p,ts,id){const f=p.lab;if(!FLOWS.includes(f))return;const today=S.labDay[p.day]||[];if(today.length>=15)return;
+ if(f=="stump"){const q=String(p.q||"").trim().slice(0,300),a=num(p.a);if(!q||today.includes(f))return;S.stump.unshift({id,ts,day:p.day,q,a});S.stump=S.stump.slice(0,30);addLog(S,ts,"Made a maths question for Mom or Dad",0)}
+ else{const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));if(!total)return;
+  const L=S.lab[f]=S.lab[f]||{lv:1,runs:0,good:0,hist:[]},h={d:p.day,right,total,lv:L.lv,missed:(Array.isArray(p.missed)?p.missed:[]).map(x=>String(x).slice(0,40)).slice(0,10)};
+  L.runs++;
+  if(p.two)addLog(S,ts,"Race to 21 with Mom or Dad",0); // a family game never changes his level
+  else{L.hist.unshift(h);L.hist=L.hist.slice(0,20);const r=part(h);L.good=r>=.8?L.good+1:0;
+   if(L.lv<MAXLV&&(r==1||L.good>1)){L.lv++;L.good=0}else if(L.lv>1&&r<.5){L.lv--;L.good=0}
+   addLog(S,ts,`Maths lab, ${p.name?String(p.name).slice(0,30):f}: ${right} of ${total} first try`,0)}
+  if(f=="quick"){ // a missed fact comes back until he knows it in two later rounds
+   for(const k of(Array.isArray(p.got)?p.got:[]))if(S.fix[k]&&!--S.fix[k])delete S.fix[k];
+   for(const k of h.missed)if(isFact(k)&&(S.fix[k]||Object.keys(S.fix).length<30))S.fix[k]=2}}
+ S.labDay[p.day]=[...today,f]}
+const dayNo=k=>Math.round(Date.parse(k+"T12:00Z")/864e5);
+// today's mission: a warm-up, a main game and a puzzle he picks himself. The same all day long
+export function labPlan(S,k){const n=dayNo(k),did=S.labDay[k]||[],y=S.labDay[key(addD(new Date(k+"T12:00"),-1))]||[];
+ const past=f=>(S.lab[f]?.hist||[]).find(h=>h.d<k),weak=MAIN.filter(f=>past(f)&&part(past(f))<.6&&!y.includes(f))[0];
+ const slot=(all,f)=>({f:all.find(x=>did.includes(x))||f,all,done:all.some(x=>did.includes(x))});
+ return [slot(WARM,WARM[n%2]),slot(MAIN,weak||["story","line","story","balance"][n%4]),slot(PUZZLE,null)]}
+export const labFull=(S,k)=>{const d=S.labDay[k]||[];return [WARM,MAIN,PUZZLE].every(g=>g.some(f=>d.includes(f)))};
+// missions finished, with the ones he did before the lab opened
+export const missions=S=>Object.keys(S.labDay).filter(k=>labFull(S,k)).length+Object.keys(S.boltMaths).length+Object.keys(S.bolt).length;
+
 // e = {id, role:"parent"|"child", type, payload, ts, at}. "at" is when the server got it.
 export function apply(S,e){
  const p=e.payload||{},ts=e.ts,child=e.role=="child",find=(a,id)=>a.find(x=>x.id==id);
@@ -129,7 +165,8 @@ export function apply(S,e){
  case "goal":if(p.dream!==undefined){S.dream=String(p.dream);break}if(!bad(p.week))S.goals[p.week]={goal:p.goal,when:p.when,then:p.then,done:!!p.done};break;
  case "refl":if(!bad(p.week)){if(!S.refl[p.week])addLog(S,ts,"Sunday talk together",0);S.refl[p.week]=p.o}break;
  case "hard":S.hard={what:p.what,until:p.until,focus:p.focus};break;
- case "math":if(p.bolt){if(stale(p.day)||S.boltMaths[p.day])break;const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));
+ case "math":if(p.lab){if(!stale(p.day))labResult(S,p,ts,e.id);break}
+  if(p.bolt){if(stale(p.day)||S.boltMaths[p.day])break;const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));
    S.boltMaths[p.day]={right,total,unsure:Math.min(total,num(p.unsure)),missed:(Array.isArray(p.missed)?p.missed:[]).filter(x=>["adding","taking away","missing numbers","groups (times)"].includes(x)).slice(0,10)};
    addLog(S,ts,"Bolt maths mission: spotted "+right+" of "+total,0);break}
   else{const r=S.math[p.sk]||{runs:0,best:0,last:0},first=Math.min(10,num(p.first));S.math[p.sk]={runs:r.runs+1,last:first,best:Math.max(r.best,first)};addLog(S,ts,"Maths sprint: "+p.name+" "+first+"/10",0);break}
@@ -137,6 +174,7 @@ export function apply(S,e){
    S.bolt[p.day]={right,total,unsure:Math.min(total,num(p.unsure)),missed:(Array.isArray(p.missed)?p.missed:[]).filter(x=>["king","queen","rook","bishop","knight","pawn","safe move"].includes(x)).slice(0,10)};
    addLog(S,ts,"Bolt mission: spotted "+right+" of "+total,0);break}
   S.chess.unshift({ts,r:String(p.r),card:String(p.card),l:String(p.l)});S.chess=S.chess.slice(0,100);addLog(S,ts,"Chess review",0);break;
+ case "stump_reply":{const q=find(S.stump,p.id);if(!q||q.reply!=null)break;q.reply=num(p.v);q.at=ts;addLog(S,ts,"Mom or Dad answered my maths question",0);break}
  case "calm":addLog(S,ts,"Used my calm steps",0);break;
  case "ask_reward":{const r=find(S.rewards,p.reward);if(!r||S.pts<r.c)break;S.pts-=num(r.c);S.req.push({id:e.id,type:"reward",t:r.t,c:num(r.c),ts});addLog(S,ts,"Asked for: "+r.t+" (stars held)",-r.c);break}
  case "buy":{const r=find(S.rewards,p.reward);if(!r||S.pts<r.c)break;S.pts-=num(r.c);if(S.dream==r.id)S.dream="";addLog(S,ts,"Reward: "+r.t,-r.c);break}
@@ -168,7 +206,7 @@ export function build(events){
  const order=e=>e.seq??e.ts,list=[...events].sort((a,b)=>order(a)-order(b)||a.ts-b.ts||a.id.localeCompare(b.id));
  let S=DEF();
  for(const e of list){if(order(e)>=HEALTH_FROM)S=addHealth(S);if(order(e)>=LEVELS_FROM)S=starLevels(S);try{S=apply(S,e)}catch(x){}}
- return starLevels(addHealth(S));
+ return mathsOnly(starLevels(addHealth(S)));
 }
 
 export {uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,dayOk,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,migrate,weekStars};
