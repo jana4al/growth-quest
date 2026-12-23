@@ -68,6 +68,7 @@ function hill(){
  $("lvlTxt").textContent=next?`${g} stars earned. ${next[1]-g} more to ${next[0]}. Spending stars never moves you back.`:"Top of the mountain. Now help someone else climb.";
 }
 
+const noteDay=(ts,now)=>{const d=new Date(ts),k=key(d);return (k==key(now)?"Today":k==key(addD(now,-1))?"Yesterday":d.toLocaleDateString(undefined,{weekday:"long"}))+", "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",hour12:true})};
 let shownDay=key(new Date());
 function render(){
  const today=key(new Date());if(today!=shownDay){if(key(cur)==shownDay)cur=new Date();shownDay=today}
@@ -80,7 +81,7 @@ function render(){
  $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(v[0])} says</b><p>${esc(v[1])}</p></div>`;
  const wait=kid()?unread(S):[],recent=S.notes.filter(n=>!n.gone&&!wait.includes(n)&&now-n.ts<7*864e5).slice(0,2),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
  $("notes").hidden=!recent.length&&!ans.length&&!wait.length;
- $("notes").innerHTML=(wait.length?`<button type="button" class="envCard" data-env><span aria-hidden="true">💌</span><span><b>Someone noticed something good about you!</b>${wait.length>1?wait.length+" notes to open":"Tap to open"}</span></button>`:"")+(ans.length?`<div class="ansBox">`+`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join("")+`</div>`:"")+(recent.length?`<b class="nh">🌟 Mom &amp; Dad noticed</b>`+recent.map(n=>`<p class="noted">${esc(n.t)}${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}</p>`).join(""):"");
+ $("notes").innerHTML=(wait.length?`<button type="button" class="envCard" data-env><span aria-hidden="true">💌</span><span><b>Someone noticed something good about you!</b>${wait.length>1?wait.length+" notes to open":"Tap to open"}</span></button>`:"")+(ans.length?`<div class="ansBox">`+`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join("")+`</div>`:"")+(recent.length?`<b class="nh">🌟 Mom &amp; Dad noticed</b>`+recent.map((n,i)=>`<article class="noteCard w${i%4}"><p>${esc(n.t)}</p><div class="nf"><small>${noteDay(n.ts,now)}</small>${n.p?`<span class="gift">+${esc(n.p)} ★</span>`:""}</div></article>`).join(""):"");
  // point goals: this week and one dream reward
  const got=weekStars(S,now),goal=Math.max(1,+S.weekGoal||50),dr=S.rewards.find(r=>r.id==S.dream);
  // pace = average of the last two full weeks that had stars, otherwise the weekly goal
