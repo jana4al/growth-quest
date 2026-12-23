@@ -22,6 +22,7 @@ With sync, a parent signs in with email and password, adds each child, and gets 
 - `store.js`: saving, sync, sign-in and child codes
 - `lab.js`, `maths.js`, `grade2.js`: the math lab (a friend he names, fifteen games, 38 skills of US 2nd grade, a daily mission, the parent report) and the questions and answers behind it
 - `read.js`, `stories.js`: the Stories page (one new story a day, four questions, a report for parents) and the 38 stories
+- `mic.js`: speak a note instead of typing it (uses the browser's own voice typing, with the keyboard mic as backup)
 - `supabase/setup.sql`: tables and access rules
 - `vendor/supabase.js`: supabase-js 2.121.0, bundled
 - `sw.js`, `manifest.webmanifest`, `icons/`: install and offline support

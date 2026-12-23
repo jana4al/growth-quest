@@ -229,6 +229,7 @@ body.nokid #parentBody>:not(#family):not(#acctRow),body.nokid nav{display:none}
 .skills{display:flex;flex-wrap:wrap;gap:8px}.skills button{background:var(--bg);font-size:16px}.chip{display:inline-block;border-radius:10px;padding:3px 10px;margin:3px 0;font-weight:700;font-size:14px;border:2px solid var(--line)}.chip.new{background:transparent;color:inherit}.chip.strong{background:#d6f3ec;border-color:#13a38a;color:#17203a}.chip.learning{background:#fff2b8;border-color:#e0a800;color:#17203a}.chip.help{background:#ffe3e4;border-color:#ff5a5f;color:#17203a}#lab h4{margin:12px 0 4px}
 .page{max-width:60ch;font-size:21px;line-height:1.7}.page p{margin:0 0 16px}.wd{all:unset;cursor:pointer;border-bottom:3px dotted var(--sky);font-weight:700}.wd:focus-visible{outline:3px solid var(--coral);border-radius:4px}.page .fb{margin:-6px 0 16px;font-size:18px}@media(prefers-color-scheme:dark){.wd{border-color:#8fb4ff}}
 .opts.col{flex-direction:column;max-width:560px}.opts.col button{font:700 19px/1.3 Nunito,sans-serif;text-align:start;padding:12px 16px}#stories blockquote{margin:12px 0;padding:12px 16px;border-inline-start:5px solid var(--sun);background:var(--bg);border-radius:12px;font-size:19px;line-height:1.6;max-width:60ch}
+#nMic[aria-pressed=true]{background:var(--coral);color:#fff;border-color:var(--coral)}#nMicHelp{margin:8px 0 0}#nMicHelp[hidden]{display:none}
 .cover{font-size:clamp(44px,11vw,72px);line-height:1.2;letter-spacing:8px;margin:6px 0 10px}.fb.wow{background:#e9e0ff;color:#17203a;font-size:18px;margin:12px 0}
 .likes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}.likes b{width:100%}.likes button{display:grid;justify-items:center;gap:2px;min-width:96px;padding:10px;background:var(--bg);font-size:15px}.likes i{font-style:normal;font-size:36px;line-height:1.1}.likes [aria-pressed=true]{border-color:var(--leaf);border-width:4px}
 #stories{scroll-margin-top:72px}#stories .lr{grid-template-columns:minmax(130px,200px) minmax(0,1fr) 64px!important}.rep.first{border-top:0;margin-top:0;padding-top:0;margin-bottom:24px}
@@ -466,7 +467,10 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
   <div class="box">
    <h2>I noticed…</h2>
    <p class="note" style="margin-top:0">Write exactly what he did and why it mattered. He sees it on Today. Keep stars at 0 for kindness and helping.</p>
-   <div class="q"><label for="nText">Note</label><textarea id="nText" placeholder="I noticed you kept trying the math problem after getting it wrong twice. That's how brains get stronger."></textarea></div>
+   <div class="q"><label for="nText">Note</label><textarea id="nText" placeholder="I noticed you kept trying the math problem after getting it wrong twice. That's how brains get stronger."></textarea>
+    <button type="button" id="nMic" aria-pressed="false" style="margin-top:8px">🎤 Speak</button>
+    <p class="fb hint" id="nMicHelp" role="status" hidden></p>
+    <p class="note">Your phone or browser turns your voice into text. This app keeps only the text.</p></div>
    <div class="row"><label for="nPts" style="font-weight:700">Stars</label><input id="nPts" type="number" value="0" min="0" style="width:90px"><button class="sun" id="sendNote">Send note</button></div>
    <div id="sentNotes"></div>
    <h3 style="margin-top:18px">Weekly interest</h3>

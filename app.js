@@ -1,6 +1,7 @@
 import * as store from "./store.js";
 import * as lab from "./lab.js";
 import * as stories from "./read.js";
+import {mic} from "./mic.js";
 import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,rate,fmt12,DEF,weekStars} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body & health","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
@@ -287,7 +288,8 @@ $("goalDone").onchange=()=>{const done=$("goalDone").checked;if(done)toast("You 
 $("saveHard").onclick=()=>{toast("Saved. One step at a time.");dispatch("hard",{what:$("hWhat").value,until:$("hUntil").value,focus:$("hFocus").value})};
 const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value}))};
 pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");
-$("sendNote").onclick=()=>{const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
+const micOff=mic($("nMic"),$("nText"),$("nMicHelp"));document.querySelector("nav").addEventListener("click",micOff);
+$("sendNote").onclick=()=>{micOff();const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
  $("nText").value="";$("nPts").value=0;toast(p?`Note sent with +${p} ★`:"Note sent");dispatch("note",{t,p})};
 $("sentNotes").onclick=e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.rmask!==undefined){rmNote=b.dataset.rmask;render();return}
