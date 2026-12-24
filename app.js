@@ -1,6 +1,7 @@
 import * as store from "./store.js";
 import * as lab from "./lab.js";
 import * as stories from "./read.js";
+import * as world from "./world.js";
 import {mic} from "./mic.js";
 import * as cheer from "./cheer.js";
 import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,unread,REPLY,rate,fmt12,DEF,weekStars} from "./logic.js";
@@ -171,7 +172,7 @@ function render(){
  const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(S,t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
  $("grads").innerHTML=ready6.map(([t,[a,b]])=>`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
  $("wall").innerHTML=cheer.wall(S,kid());$("wall").hidden=!$("wall").innerHTML;
- lab.render();stories.render();cheer.check();
+ lab.render();stories.render();world.render();cheer.check();
  edit();
 }
 
@@ -194,7 +195,8 @@ const R=[
  ["Children are most motivated when they feel autonomy, competence and connection.","Ryan & Deci 2000; Grolnick, autonomy-supportive parenting","He sets his goal, picks his hard thing and rewards, and checks in on feelings","strong"],
  ["Warm parenting with clear, explained rules is linked to better grades, behavior and wellbeing than harsh or permissive styles.","Baumrind; Pinquart 2016–2017 meta-analyses","No star fines or shaming; routines are clear, praise is warm","strong"],
  ["\"When X happens, I will do Y\" plans strongly improve follow-through (effect size about 0.65).","Gollwitzer & Sheeran 2006 meta-analysis","Weekly goal is written as a when–then plan","strong"],
- ["Testing yourself and spreading out study beat re-reading for long-term learning.","Dunlosky et al. 2013","Homework ends with saying 3 things learned without looking","strong"],
+ ["Testing yourself and spreading out study beat re-reading for long-term learning.","Dunlosky et al. 2013; Cepeda et al. 2006","Homework ends with saying 3 things learned without looking; My World asks old facts again after days, a week and a month","strong"],
+ ["Children understand a text better when they already know something about its topic, and lessons rich in science and social studies build vocabulary.","Recht & Leslie 1988; Hwang, Cabell & Joyner 2022 meta-analysis","My World: one small topic a day from six areas","moderate"],
  ["Children 6–12 need 9–12 hours of sleep; teens 13–18 need 8–10.","American Academy of Sleep Medicine, Paruthi et al. 2016","Sleep check in Parent settings; lights out 8:40 PM gives about 10 hours","strong"],
  ["Children 5–17 should average 60 minutes a day of moderate to vigorous activity.","World Health Organization 2020","A daily play-outside slot; aim for 60 minutes across the day","strong"],
  ["Unstructured free play builds creativity, problem solving and stress control.","Ginsburg 2007 and Yogman et al. 2018, American Academy of Pediatrics","Protected free play time after school","moderate"],
@@ -291,7 +293,8 @@ $("goalDone").onchange=()=>{const done=$("goalDone").checked;if(done)toast("You 
 $("saveHard").onclick=()=>{toast("Saved. One step at a time.");dispatch("hard",{what:$("hWhat").value,until:$("hUntil").value,focus:$("hFocus").value})};
 const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value}))};
 pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");
-cheer.init({el:$("cheer"),state:()=>S,kid,toast,busy:()=>lab.busy()||stories.busy(),save:p=>dispatch("math",p)});
+const busy=()=>lab.busy()||stories.busy()||world.busy();
+cheer.init({el:$("cheer"),state:()=>S,kid,toast,busy,save:p=>dispatch("math",p)});
 $("notes").onclick=e=>{if(e.target.closest("[data-env]"))cheer.openNext()};document.addEventListener("click",()=>setTimeout(cheer.check,600)); // after a game or a story ends
 const micOff=mic($("nMic"),$("nText"),$("nMicHelp"));document.querySelector("nav").addEventListener("click",micOff);
 $("sendNote").onclick=()=>{micOff();const t=$("nText").value.trim();if(!t){toast("Write what you noticed first");return}const p=Math.max(0,Math.floor(+$("nPts").value||0));
@@ -374,7 +377,7 @@ async function renderKids(){if(role!="parent")return;let devs=[];try{devs=await 
  $("kidList").innerHTML=kids.map(k=>`<div class="req"><span><b>${esc(k.avatar)} ${esc(k.name)}</b>${k.id==childId?' <span class="tag">showing now</span>':""}<br><span class="tag">${devs.filter(d=>d.child_id==k.id).length} device(s) connected</span></span><span class="row">${k.id==childId?"":`<button class="sm" data-kid="${esc(k.id)}">Show</button>`}<button class="sm go" data-code="${esc(k.id)}">Get code</button>${devs.filter(d=>d.child_id==k.id).map((d,i)=>`<button class="sm" data-dev="${esc(d.user_id)}">Disconnect ${i+1}</button>`).join("")}</span></div>`).join("")||`<p class="note">Add your child, then get a code for the child's device.</p>`}
 
 function onSession(x){
- if((x.childId||null)!==childId){lab.leave();stories.leave()}
+ if((x.childId||null)!==childId){lab.leave();stories.leave();world.leave()}
  role=x.role;kids=x.children||[];childId=x.childId||null;parent=role=="parent"||(role=="local"&&remembered());
  if(role=="none"&&$("auth").hidden)pick();$("auth").hidden=role!="none"&&!recovering;
  if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
@@ -385,6 +388,7 @@ function onSession(x){
 }
 lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p),focus:id=>dispatch("focus",{id,day:key(new Date())})});
 stories.init({el:$("stories"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
+world.init({el:$("worldBox"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render()};
 setInterval(newDay,30000);document.addEventListener("visibilitychange",newDay);
 render();
@@ -397,7 +401,7 @@ store.start({
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
    else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
    else if(is.quiz>was.quiz)toast("✍️ Mom or Dad answered your math question. Look in the Math lab.");
-   else if(is.note>was.note){toast("💌 Someone noticed something good about you!"+(lab.busy()||stories.busy()?" Finish this first.":"")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
+   else if(is.note>was.note){toast("💌 Someone noticed something good about you!"+(busy()?" Finish this first.":"")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
    else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
    else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
   if(role=="parent"&&was.had){const n=S.notes.find(n=>n.r!=null);if(is.back>was.back)toast(`${REPLY[n.r][0]} He opened your note and sent something back!`);else if(is.read>was.read)toast("🎉 He opened your note!")}

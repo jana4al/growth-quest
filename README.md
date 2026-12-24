@@ -1,6 +1,6 @@
 # Growth Quest
 
-A family app for a child's daily routine, rewards and growth: a short daily list, stars for routines once a parent approves the tick (+1 if done without a reminder), levels based on all stars ever earned (about a year to the top), plus a math lab with fifteen games, US 2nd grade skills and a short daily mission, calm-down steps, three jars (spend, save, give) and the research behind each feature.
+A family app for a child's daily routine, rewards and growth: a short daily list, stars for routines once a parent approves the tick (+1 if done without a reminder), levels based on all stars ever earned (about a year to the top), plus a math lab with fifteen games, US 2nd grade skills and a short daily mission, stories, general knowledge with one small topic a day, calm-down steps, three jars (spend, save, give) and the research behind each feature.
 
 Open it in Safari on iPhone or iPad, tap **Share → Add to Home Screen**. It runs full screen and offline.
 
@@ -22,6 +22,7 @@ With sync, a parent signs in with email and password, adds each child, and gets 
 - `store.js`: saving, sync, sign-in and child codes
 - `lab.js`, `maths.js`, `grade2.js`: the math lab (a friend he names, fifteen games, 38 skills of US 2nd grade, a daily mission, the parent report) and the questions and answers behind it
 - `read.js`, `stories.js`: the Stories page (one new story a day, four questions, a report for parents) and the 38 stories
+- `world.js`, `topics.js`: My World, general knowledge (one new topic a day in six areas, old facts asked again after 3, 7 and 30 days, cards that turn gold, a report for parents) and the 30 topics
 - `cheer.js`: opening a note from a parent (envelope, confetti, an answer back) and the proud wall
 - `mic.js`: speak a note instead of typing it (uses the browser's own voice typing, with the keyboard mic as backup)
 - `supabase/setup.sql`: tables and access rules
