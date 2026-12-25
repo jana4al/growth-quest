@@ -193,7 +193,7 @@ export async function start(callbacks) {
 
 const ok = ({data, error}) => { if (error) throw error; return data; };
 export const signIn = async (e, p) => ok(await sb.auth.signInWithPassword({email: e, password: p}));
-export const signUp = async (e, p) => !!ok(await sb.auth.signUp({email: e, password: p, options: {emailRedirectTo: location.origin + location.pathname}})).session;
+export const signUp = async (e, p) => !!ok(await sb.auth.signUp({email: e, password: p, options: {emailRedirectTo: location.origin + location.pathname, data: {agreed_to_privacy: new Date().toISOString()}}})).session;
 export const reset = async e => ok(await sb.auth.resetPasswordForEmail(e, {redirectTo: location.origin + location.pathname}));
 export const newPassword = async p => ok(await sb.auth.updateUser({password: p}));
 export async function signOut() {
@@ -218,7 +218,7 @@ export async function pair(code) {
       const d = await myDevice(s.user);
       if (!d.error && d.data.length) id = d.data[0].child_id;
     }
-    if (!id) { ok(r); throw new Error("That code is wrong or too old. Ask Mom or Dad for a new one."); }
+    if (!id) { ok(r); throw new Error("That code is wrong or too old. Ask a parent for a new one."); }
     navigator.storage?.persist?.().catch(() => {});            // ask the device to keep his sign-in
     half = false; role = "child"; childId = id; me = s.user.id; children = []; put("gq-device-child", id);
     session();
@@ -226,7 +226,7 @@ export async function pair(code) {
   watch();
 }
 export async function selectChild(id) { childId = id; put("gq-child", id); session(); await watch(); }
-export async function addChild(name, avatar, age) {
+export async function addChild(name, avatar, age, plan) {   // plan: what a new child starts with
   const first = !children.length;
   const c = ok(await sb.from("children").insert({name, avatar}).select("id,name,avatar").single());
   children.push(c); put("gq-children", children);
@@ -234,9 +234,30 @@ export async function addChild(name, avatar, age) {
   const before = first ? localEvents() : [];         // bring along what this device already had
   const now = Date.now(), ev = (type, payload, i) => ({id: newId(), role: "parent", type, payload, ts: now + i});
   if (before.length) await add(ev("import", {state: build(before)}, 0));
-  await add(ev("config", {name, age}, 1));
+  await add(ev("config", before.length ? {name, age} : {...plan, name, age}, 1));
   session(); await watch();
 }
 export const createCode = async id => ok(await sb.rpc("create_code", {cid: id}));
 export const devices = async () => ok(await sb.from("devices").select("user_id,child_id,created_at").order("created_at"));
 export const removeDevice = async uid => ok(await sb.from("devices").delete().eq("user_id", uid));
+
+// the server deletes everything that belongs to a child together with the child: entries, codes and devices
+function forgetChild(id) {
+  del("gq-cache-" + id); del("gq-full-" + id);
+  put("gq-outbox", get("gq-outbox", []).filter(x => x.child_id !== id));
+  children = children.filter(c => c.id !== id); put("gq-children", children);
+}
+export async function deleteChild(id) {
+  if (!ok(await sb.from("children").delete().eq("id", id).select("id"))?.length) throw new Error("Nothing was deleted. Try again.");
+  forgetChild(id); rowsFor = null; pickChild();
+  session(); await watch();
+}
+// true when the account itself is gone too; false when the server does not have delete_account yet (see supabase/setup.sql)
+export async function deleteAccount() {
+  const {error} = await sb.rpc("delete_account");
+  if (error && error.code !== "PGRST202") throw error;
+  if (error) for (const c of ok(await sb.from("children").delete().not("id", "is", null).select("id")) || []) forgetChild(c.id);
+  if (error && ok(await sb.from("children").select("id")).length) throw new Error("Not everything was deleted. Try again.");
+  await signOut(); last = ""; await route(null);
+  return !error;
+}

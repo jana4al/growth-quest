@@ -1,5 +1,5 @@
-const CACHE = "gq-v37";
-const SHELL = ["./", "index.html", "app.js", "store.js", "logic.js", "lab.js", "maths.js", "grade2.js", "read.js", "mic.js", "cheer.js", "stories.js", "world.js", "topics.js", "config.js", "vendor/supabase.js", "manifest.webmanifest",
+const CACHE = "gq-v38";
+const SHELL = ["./", "index.html", "app.js", "store.js", "logic.js", "lab.js", "maths.js", "grade2.js", "read.js", "mic.js", "cheer.js", "words.js", "setup.js", "privacy.html", "stories.js", "world.js", "topics.js", "config.js", "vendor/supabase.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: "reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

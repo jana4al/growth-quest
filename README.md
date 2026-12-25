@@ -24,6 +24,9 @@ With sync, a parent signs in with email and password, adds each child, and gets 
 - `read.js`, `stories.js`: the Stories page (one new story a day, four questions, a report for parents) and the 38 stories
 - `world.js`, `topics.js`: My World, general knowledge (one new topic a day in six areas, old facts asked again after 3, 7 and 30 days, cards that turn gold, a report for parents) and the 30 topics
 - `cheer.js`: opening a note from a parent, praise (envelope, confetti, stars, the proud wall) or a plain message (calm, no stars), and his answer back
+- `setup.js`: the questions for a new child, and the first plan made from the answers
+- `words.js`: he, she or they, and what the child calls the grown-ups
+- `privacy.html`: what the app saves, in plain words
 - `mic.js`: speak a note instead of typing it (uses the browser's own voice typing, with the keyboard mic as backup)
 - `supabase/setup.sql`: tables and access rules
 - `vendor/supabase.js`: supabase-js 2.121.0, bundled

@@ -108,3 +108,14 @@ do $$ begin
      and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'events')
   then alter publication supabase_realtime add table public.events; end if;
 end $$;
+
+-- a parent deletes the whole account: children, entries, codes, devices and the sign-in itself
+create or replace function public.delete_account() returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_adult() then raise exception 'Only a parent can do this'; end if;
+  delete from auth.users u using public.devices d, public.children c
+    where d.user_id = u.id and d.child_id = c.id and c.parent_id = auth.uid() and u.id <> auth.uid() and u.is_anonymous;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

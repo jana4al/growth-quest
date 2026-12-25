@@ -180,6 +180,8 @@ body[data-role=boot]{background:var(--sky)}body[data-role=boot]>:not(#boot){disp
 #boot{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--sky);color:#fff}#boot b{font:800 40px/1.2 "Baloo 2",sans-serif}#boot .slow{opacity:0;max-width:320px;animation:slow .3s 12s forwards}@keyframes slow{to{opacity:1}}
 body[data-role=parent] #navParent{order:-1}
 .gift{display:inline-block;background:var(--sun);color:#17203a;border-radius:999px;padding:1px 10px;font-weight:800;white-space:nowrap}
+body.setup #parentBody>:not(#setup):not(#family):not(#acctRow),body.setup nav{display:none}#setup button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#fff}#setup .cls{margin-bottom:10px;background:var(--bg);border:2px solid var(--line)}#setup .cls .dw,#setup .q .dw{margin-top:8px}.planL{list-style:none;padding:0;margin:12px 0}.planL li{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--line)}.planL b{flex:0 0 84px}.planL small{color:var(--mute)}
+.del{margin-top:6px;border-color:var(--coral)}.newAcc{margin-top:16px;padding-top:12px;border-top:1px solid #ffffff55}.agree{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:400}.agree input{flex:0 0 24px}#auth a{color:#fff}
 body.nokid #parentBody>:not(#family):not(#acctRow),body.nokid nav{display:none}
 .task.redo{box-shadow:inset 0 0 0 3px var(--sun)}.task.redo .tick{border-color:var(--sun);border-width:4px}
 .again{display:block;background:#fff2b8;color:#17203a;border-radius:10px;padding:6px 10px;margin-top:4px}
@@ -276,11 +278,12 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
    <p>Parents sign in here.</p>
    <label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" required>
    <label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" minlength="6" required>
-   <div class="row"><button class="sun" type="submit">Sign in</button><button type="button" id="aUp">Create account</button></div>
+   <div class="row"><button class="sun" type="submit">Sign in</button></div>
+   <div class="newAcc"><b>New here?</b><label class="agree"><input type="checkbox" id="aAgree"> <span>I am the parent or guardian, and I agree to how this app keeps my child's information: <a href="privacy.html">Privacy page</a></span></label><button type="button" id="aUp">Create account</button></div>
    <div class="row"><button type="button" id="aReset">Forgot password</button><button type="button" data-back>Back</button></div>
   </form>
   <form id="codeForm" hidden>
-   <p>Ask Mom or Dad for your 6-number code.</p>
+   <p>Ask a parent for your 6-number code.</p>
    <label for="aCode">Code</label><input id="aCode" inputmode="numeric" autocomplete="off" maxlength="7">
    <div class="row"><button class="sun" type="submit">Start</button><button type="button" data-back>Back</button></div>
   </form>
@@ -427,22 +430,22 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
 
 <section id="why" class="view">
  <h2>The plan for this year</h2>
- <p class="lead">He's 7, a quick learner who loves reading and puzzles. Three goals, each with what the app does and what you say.</p>
+ <p class="lead">Three goals for the early school years, each with what the app does and what you say.</p>
  <div class="plan">
   <div style="--c:var(--home)"><h3>1. Routines without reminders</h3>
-   <p>At 7, the brain's planning system is still growing, so reminders are normal. Fade them in steps instead of stopping suddenly.</p>
+   <p>At this age, the brain's planning system is still growing, so reminders are normal. Fade them in steps instead of stopping suddenly.</p>
    <div class="steps"><div><b>Weeks 1–2</b><span>Remind with a question, not an order: "What's next on your list?"</span></div><div><b>Weeks 3–6</b><span>Only point at the app. Say nothing else.</span></div><div><b>Week 7+</b><span>No prompts. He claims "I did it myself", you confirm it; graduate habits at 80% on his own.</span></div></div></div>
-  <div style="--c:var(--heart)"><h3>2. Arguing and crying for praise</h3>
-   <p>He has learned that a yes always comes. Keep your love unconditional and your feedback honest.</p>
+  <div style="--c:var(--heart)"><h3>2. Hearing "not yet" without tears</h3>
+   <p>It is hard to hear that something isn't right. Keep your love unconditional and your feedback honest.</p>
    <ul><li>Feeling first: "You really hoped it was right."</li><li>Then process: "I like how you tried the second step."</li><li>Then truth with "yet": "This bit isn't right yet. Let's find it together."</li><li>If he cries, stay calm and kind, but don't change the answer. Praise him when he calms down.</li><li>Ask him to check his own work first: "Which part are you sure of?"</li></ul></div>
-  <div style="--c:var(--mind)"><h3>3. Math: loves it, still building</h3>
+  <div style="--c:var(--mind)"><h3>3. Math, a little every day</h3>
    <ul><li>One mission a day in the Math lab: a warm-up, a main game and a puzzle, about 10 minutes in all.</li><li>Ask "How did you get it?" even when the answer is right.</li><li>Let him draw the story before he picks a sum.</li><li>Use real things too: coins, Lego, dice, cards. The lab gives you one idea to try each night.</li><li>Never say "I'm bad at math" in front of him.</li></ul></div>
  </div>
  <h2>Why it works: the research behind each feature</h2>
  <p class="lead">Children do best with warmth plus clear structure, a real say in their own life, and the feeling that they're getting better at things. Stars help build boring routines; they shouldn't be the reason for reading, kindness or play.</p>
  <div class="pillars">
   <div style="--c:#a9c6ff"><b>Warm and firm</b><p>Clear routines and expectations, given with affection and explanation. No shaming, no star fines.</p></div>
-  <div style="--c:#8fd3c7"><b>His choice</b><p>He sets the weekly goal, picks the hard thing and the rewards, and says how he feels.</p></div>
+  <div style="--c:#8fd3c7"><b>His choice</b><p>He can set the weekly goal, pick the hard thing and the rewards, and say how he feels.</p></div>
   <div style="--c:var(--sun)"><b>Getting better</b><p>Praise the process, celebrate mistakes, compare only with his past self.</p></div>
   <div style="--c:#ffb3b5"><b>Body first</b><p>Enough sleep, an hour of active play and free time come before extra classes.</p></div>
  </div>
@@ -460,6 +463,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
  <form class="box" id="pinGate" hidden><h2>Parents only</h2><p class="note" style="margin-top:0">Enter the parent PIN to switch to parent mode.</p><div class="q"><label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></div><button class="go">Open settings</button> <span class="tag" id="pinErr"></span></form>
  <div id="parentBody">
  <div class="box" id="approvals" style="margin-bottom:20px"></div>
+ <div class="box" id="setup" style="margin-bottom:20px" hidden></div>
  <div class="box" id="family" style="margin-bottom:20px">
   <h2>Children and devices</h2>
   <div id="kidList"></div>
@@ -472,6 +476,10 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
    <div class="row" style="align-items:flex-start">
     <div class="q" style="flex:2 1 160px"><label for="pName">Name</label><input id="pName" maxlength="30"></div>
     <div class="q" style="flex:1 1 90px"><label for="pAge">Age</label><input id="pAge" type="number" min="3" max="18"></div>
+   </div>
+   <div class="row" style="align-items:flex-start">
+    <div class="q" style="flex:1 1 120px"><label for="pWho">Words</label><select id="pWho"><option value="he">he / him</option><option value="she">she / her</option><option value="they">they / them</option></select></div>
+    <div class="q" style="flex:2 1 160px"><label for="pGrown">Your child calls you</label><input id="pGrown" maxlength="40"></div>
    </div>
    <div class="row" style="align-items:flex-start">
     <div class="q" style="flex:1 1 120px"><label for="pBed">Lights out</label><input id="pBed" type="time"></div>
@@ -489,7 +497,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
     <div class="q" style="flex:0 1 130px"><label for="pGoal">Stars a week</label><input id="pGoal" type="number" min="1"></div>
     <div class="q" style="flex:1 1 200px"><label for="pTreat">Weekly treat</label><input id="pTreat" maxlength="80"></div>
    </div>
-   <p class="note">Your rule: one screen time a week, plus a short one if needed. Screens unlock when today's must-dos are ticked.</p>
+   <p class="note">One longer screen time a week, plus a short one if needed, or your own rule. Screens unlock when today's must-dos are ticked.</p>
   </div>
   <div class="box">
    <h2>Write to him</h2>
@@ -530,7 +538,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
    <p class="note" style="margin-top:0">With a PIN set, the app starts in child mode: he can tick today's tasks, use the Math lab and feelings, and ask for rewards. Only a parent can change settings, approve rewards, take stars out of the save jar or fix other days.</p>
    <div class="row"><input id="pinSet" type="password" inputmode="numeric" placeholder="4 to 8 digits" style="width:160px" autocomplete="new-password"><button id="pinSave">Set PIN</button></div>
    <label class="row" style="gap:8px;margin-top:12px;font-weight:700"><input type="checkbox" id="pinRemember"> This is a parent's device: stay in parent mode</label>
-   <p class="note">Leave it unticked on his iPad. Parent mode then locks again when the app is closed or after 5 minutes without use.</p>
+   <p class="note">Leave it unticked on his device. Parent mode then locks again when the app is closed or after 5 minutes without use.</p>
    <button id="pinLock" style="margin-top:6px">Lock now (child mode)</button>
   </div>
   <div class="box">
@@ -538,6 +546,12 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
    <p class="note" style="margin-top:0" id="acct"></p>
    <div class="row"><button id="bkCopy">Copy backup</button><button id="signOut">Sign out</button></div>
    <details style="margin-top:10px"><summary class="tag">Restore from a backup</summary><textarea id="bkIn" placeholder="Paste a backup here"></textarea><button id="bkLoad" style="margin-top:6px">Restore</button></details>
+   <p style="margin:12px 0 0"><a href="privacy.html">Privacy: what this app saves</a></p>
+   <details id="danger" style="margin-top:10px" hidden><summary class="tag">Delete a child or this account</summary>
+    <p class="note">This is forever. It also deletes it from every device. To keep a copy, tap Copy backup first.</p>
+    <div class="q"><label for="delKidIn">Delete <span id="delName"></span> and everything saved. Type the name:</label><input id="delKidIn" autocomplete="off"><button type="button" class="del" id="delKidGo">Delete this child</button></div>
+    <div class="q"><label for="delAccIn">Delete my account and all my children. Type DELETE:</label><input id="delAccIn" autocomplete="off" autocapitalize="characters"><button type="button" class="del" id="delAccGo">Delete my account</button></div>
+    <p class="warn" id="delErr" role="alert" hidden></p></details>
   </div>
  </div>
  </div>

@@ -1,4 +1,5 @@
 // The math lab: ten kinds of math game, a short daily mission, a rocket that grows, and a report for parents.
+import {T} from "./words.js";
 import * as X from "./maths.js";
 import * as G from "./grade2.js";
 import {key,FLOWS,labPlan,labFull,labLevel,missions,skillState,isSkill,focusOn} from "./logic.js";
@@ -21,7 +22,7 @@ Object.assign(F,{
  measure:["📏","Measure it","Rulers, and graphs that tell you things."],
  shapes:["🍕","Shapes and shares","Name the shape. Share the pizza fairly."]});
 // a game, or one single skill
-const info=f=>isSkill(f)?[G.SKILL[f.slice(2)].icon,G.SKILL[f.slice(2)].name,"Five questions about one thing."]:F[f];
+const info=f=>isSkill(f)?[G.SKILL[f.slice(2)].icon,G.SKILL[f.slice(2)].name,"Five questions about one thing."]:F[f].map(x=>T(x));
 const topic=f=>G.GAMES.includes(f)||isSkill(f);
 const SLOT=["Warm-up","Main game","Puzzle: you pick"];
 const EXTRA=3; // games allowed after the mission, then his friend gets sleepy
@@ -110,7 +111,7 @@ function finish(){const {flow,right,total,missed,got,two,by}=M,S=api.state(),was
  M.step="end";M.extra=[];
  if(api.tryOnly())M.extra.push("You were trying it out. Nothing was saved.");
  else{api.save({lab:flow,sk:flow,name:info(flow)[1],first:right,day:k,right,total,missed,got,by,...(two?{two:1}:{})});
-  const T=api.state();if(!two&&labLevel(T,flow)>was)M.extra.push(`⬆️ Level ${labLevel(T,flow)}! The next ${info(flow)[1]} will be a bit harder.`);
+  const now=api.state();if(!two&&labLevel(now,flow)>was)M.extra.push(`⬆️ Level ${labLevel(now,flow)}! The next ${info(flow)[1]} will be a bit harder.`);
   if(chapters()>ch)M.extra.push(`🚀 New rocket part: the <b>${STORY[ch][1]}</b>! And a new chapter to read.`)}
  draw()}
 
@@ -217,7 +218,7 @@ const ON={
   if(v==null){M.msg="Now work out the answer yourself, so you can check them.";return}
   if(v!=X.solve(M.pic)){M.msg="Look at the picture again. "+X.howTo(M.pic);return}
   M.sent={q:t,a:v};if(!api.tryOnly())api.save({lab:"stump",sk:"stump",name:F.stump[1],first:0,day:today(),q:t,a:v});
-  M.step="end";M.extra=[api.tryOnly()?"You were trying it out. Nothing was sent.":"Sent! Mom or Dad will find it on their phone."];draw()}};
+  M.step="end";M.extra=[api.tryOnly()?"You were trying it out. Nothing was sent.":T("Sent! Mom or Dad will find it on their phone.")];draw()}};
 function point(n){n=Math.round(n);M.at=n;const m=api.el.querySelector("#nmark"),x=24+n/q().max*592;if(m){m.setAttribute("transform",`translate(${x} 0)`);m.style.display=""}}
 
 // ---------- pictures ----------
@@ -300,16 +301,16 @@ const VIEW={
   return `<p>You have <b class="big">${x.n}</b> seeds. Plant them all in equal rows. Find <b>every</b> way.</p>${told?"":`<div class="row">${st("r","Rows")}${st("c","In each row")}</div><div class="dots" style="grid-template-columns:repeat(${M.c},minmax(0,22px))" role="img" aria-label="${M.r} rows of ${M.c}">${"<i></i>".repeat(M.r*M.c)}</div>`}
    <p>${M.found.length?`Found: <b>${M.found.map(w=>w.replace("×"," rows of ")).join(", ")}</b>`:"Nothing found yet. Some numbers can't be done at all!"}</p>${told?fb(M.ok,x.ways.length?`All the ways: ${x.ways.map(w=>w.replace("×"," × ")).join(", ")}. They come in pairs, because you can turn the garden.`:`${x.n} can't make equal rows. A number like that is called a <b>prime number</b>.`)+nextB():say()+`<div class="row">${btn("plant","Plant it","go")}${btn("all","I found every way")}</div>`}`},
  race(){const track=()=>`<div class="track">${Array.from({length:21},(_,i)=>{const l=M.log.find(z=>z[1]==i+1);return `<i class="${l?"p"+l[0]:""}${i==20?" end":""}">${i+1}</i>`}).join("")}</div>`,name=M.two?["Player 1","Player 2"]:["You","{F}"];
-  if(M.step=="who")return `<p>Take turns. Add 1, 2 or 3 each time. Whoever lands exactly on <b class="big">21</b> wins.</p><p><b>Who are you playing?</b></p><div class="row">${btn("who:friend","{E} {F}, 2 rounds","go")}${btn("who:two","👪 Mom or Dad, on this iPad","sun")}</div>`;
+  if(M.step=="who")return `<p>Take turns. Add 1, 2 or 3 each time. Whoever lands exactly on <b class="big">21</b> wins.</p><p><b>Who are you playing?</b></p><div class="row">${btn("who:friend","{E} {F}, 2 rounds","go")}${btn("who:two",T("👪 Mom or Dad, on this device"),"sun")}</div>`;
   if(M.step=="first")return `<p><b>Round ${M.i+1} of 2. Who goes first?</b></p><p class="note">Think: does it matter?</p><div class="row">${btn("first:me","I go first","go")}${btn("first:friend","{F} goes first")}</div>`;
   const last=M.log.at(-1);
   if(M.step=="play")return `${track()}<p>${last?`${name[last[0]]} landed on <b class="big">${last[1]}</b>.`:"Start from 0."} <b>${M.two?name[M.turn]+", your":"Your"} turn.</b></p><div class="row">${[1,2,3].map(s=>`<button type="button" class="hop" data-a="add:${s}" ${s>X.most(M.n)?"disabled":""}>+${s}</button>`).join("")}</div>`;
   const w=M.won,tip=["Think back: who landed on 17? What could the other player do from there?","Try this: 21, 17, 13… what comes next? Those are the safe numbers."][Math.min(M.i,1)];
   return `${track()}${fb(M.two||!w,M.two?`${name[w]} wins!`:w?"{F} got there first this time.":"You won!")}<p class="clue">🔎 ${tip}</p><div class="row">${!M.two&&!M.i?btn("again","Round 2","go"):btn("done","Finish","go")}</div>`},
- stump(){return `<p>Now <b>you</b> are the teacher. Write a story that fits this picture. Mom or Dad has to solve it.</p>${pic(M.pic)}<form class="stump"><label for="labQ">My story and question</label><textarea id="labQ" data-k="q" maxlength="300" rows="4" placeholder="A dragon had some eggs…"></textarea><label for="labA">The answer (secret)</label><input id="labA" data-k="a" inputmode="numeric" autocomplete="off" maxlength="5">${say()}<button class="go">Send it</button></form>`}};
+ stump(){return T`<p>Now <b>you</b> are the teacher. Write a story that fits this picture. Mom or Dad has to solve it.</p>${pic(M.pic)}<form class="stump"><label for="labQ">My story and question</label><textarea id="labQ" data-k="q" maxlength="300" rows="4" placeholder="A dragon had some eggs…"></textarea><label for="labA">The answer (secret)</label><input id="labA" data-k="a" inputmode="numeric" autocomplete="off" maxlength="5">${say()}<button class="go">Send it</button></form>`}};
 function endView(){const f=M.flow,S=api.state(),talk=f=="stump"?"Don't tell them the answer!":M.missed.length&&f!="quick"&&f!="race"?`one thing that was tricky in ${info(f)[1]}`:{quick:"your favorite trick for a sum",catch:"how you check if a sum is right",story:"the tale, and let them solve one part",line:"how you find the shortest jumps",balance:"why = means \"the same as\"",detective:"which clue helped the most",pyramid:"how you found a missing brick",rows:"which number had the most ways",race:"which numbers are safe to land on",build:"what the 0 does in 305",clock:"what time it is, on a real clock",shop:"how you pay with the fewest coins",measure:"something you can measure together",shapes:"why fourths are smaller than halves"}[f]||`how ${info(f)[1].toLowerCase()} works`;
  return `${f=="stump"?`<p class="clue">"${esc(M.sent.q)}"</p>`:M.two?`<p><b>Good game!</b></p>`:`<p class="big2">${M.right} of ${M.total} on the first try.</p><p>${M.right==M.total?"You looked carefully every time.":"The ones you had to try again are the ones that made your brain grow."}</p>`}${M.extra.map(x=>`<div class="fb y">${x}</div>`).join("")}
-  <p class="dinner">${f=="stump"?talk:`At dinner, tell Mom or Dad: <b>${talk}</b>.`}</p><div class="row">${btn("home",!api.tryOnly()&&!labFull(S,today())?"Back to my mission":"Back to the lab","go")}</div>`}
+  <p class="dinner">${f=="stump"?talk:T`At dinner, tell Mom or Dad: <b>${talk}</b>.`}</p><div class="row">${btn("home",!api.tryOnly()&&!labFull(S,today())?"Back to my mission":"Back to the lab","go")}</div>`}
 
 function home(){const S=api.state();
  if(!S.friend&&!api.tryOnly()){act("friend");M.auto=1;return null}
@@ -317,27 +318,27 @@ function home(){const S=api.state();
  const card=(f,cls="",state="")=>`<button type="button" class="game ${cls}" data-a="start:${f}"><span class="ico" aria-hidden="true">${info(f)[0]}</span><span><b>${info(f)[1]}</b><small>${info(f)[2]}</small>${state}</span></button>`;
  const fresh=f=>S.lab[f]?.runs||f=="stump"?"":'<em class="new">New</em>';
  let h=`<div class="labtop"><div><h2>{E} {F}'s math lab</h2><p>${got==STORY.length?"The rocket is finished!":`${togo} more mission${togo>1?"s":""} for the next rocket part.`}</p></div>${rocket(got)}</div>`;
- if(api.tryOnly())h+=(S.friend?"":`<p class="note">He will pick this friend's picture and name himself. ${friend().name} is only an example.</p>`)+report(S)+`<h3>Try his games</h3><p class="note">He gets one mission a day: a warm-up, a main game and a puzzle. You can play any game here, at his level. Yours is not saved.</p><div class="games"><button type="button" class="game pickS" data-a="skills"><span class="ico" aria-hidden="true">🎯</span><span><b>Pick a skill</b><small>All of 2nd grade in one list. Choose what you want to get better at.</small></span></button>${FLOWS.map(f=>card(f)).join("")}</div>`;
+ if(api.tryOnly())h+=(S.friend?"":T`<p class="note">He will pick this friend's picture and name. ${friend().name} is only an example.</p>`)+report(S)+T`<h3>Try his games</h3><p class="note">He gets one mission a day: a warm-up, a main game and a puzzle. You can play any game here, at his level. Yours is not saved.</p><div class="games"><button type="button" class="game pickS" data-a="skills"><span class="ico" aria-hidden="true">🎯</span><span><b>Pick a skill</b><small>All of 2nd grade in one list. Choose what you want to get better at.</small></span></button>${FLOWS.map(f=>card(f)).join("")}</div>`;
  else if(!full)h+=`<h3>Today's mission</h3><div class="slots">${plan.map((s,i)=>`<div class="slot ${s.done?"ok":""}"><span class="tag">${i+1}. ${SLOT[i]}${s.school?" · 🏫 this week at school":""}</span>${s.done?`<div class="game done"><span class="ico" aria-hidden="true">✓</span><span><b>${info(s.f)[1]}</b><small>Done</small></span></div>`:s.f?card(s.f,"",fresh(s.f)):`<div class="games">${s.all.map(f=>card(f,"",fresh(f))).join("")}</div>`}</div>`).join("")}</div>`;
  else{const bat=left(did);h+=`<div class="fb y"><b>Mission done!</b> ${bat?`{F} has energy for ${bat} more game${bat>1?"s":""}, if you want.`:"{F} is sleepy now. Time to go and play. See you tomorrow!"}</div><div class="batt" role="img" aria-label="Energy: ${bat} of ${3+EXTRA}">${Array.from({length:3+EXTRA},(_,i)=>`<i class="${i<bat?"on":""}"></i>`).join("")}</div>`;
   const more=FLOWS.filter(f=>may(S,f));if(more.length)h+=`<h3>${bat?"Pick any game":"One more thing you can do"}</h3><div class="games">${bat?`<button type="button" class="game pickS" data-a="skills"><span class="ico" aria-hidden="true">🎯</span><span><b>Pick a skill</b><small>All of 2nd grade in one list. Choose what you want to get better at.</small></span></button>`:""}${more.map(f=>card(f,"",fresh(f))).join("")}</div>`}
- const st=S.stump.slice(0,3);if(st.length)h+=`<h3>My questions for Mom and Dad</h3>`+st.map(x=>`<div class="req"><span>${esc(x.q)}<br><b>${x.reply==null?"Waiting for their answer…":x.reply==x.a?`They said ${esc(x.reply)}. That's right!`:`They said ${esc(x.reply)}, you said ${esc(x.a)}. Show them how you did it!`}</b></span></div>`).join("");
+ const st=S.stump.slice(0,3);if(st.length)h+=T`<h3>My questions for Mom and Dad</h3>`+st.map(x=>`<div class="req"><span>${esc(x.q)}<br><b>${x.reply==null?"Waiting for their answer…":x.reply==x.a?`They said ${esc(x.reply)}. That's right!`:`They said ${esc(x.reply)}, you said ${esc(x.a)}. Show them how you did it!`}</b></span></div>`).join("");
  h+=`<details class="story"><summary>{F}'s story: chapter ${open} of ${STORY.length}</summary>${STORY.slice(0,open).map((c,i)=>`<h3>${i+1}. ${c[0]}</h3><p class="tale">${c[2]}</p>`).reverse().join("")}</details>`;
  h+=S.friend?`<div class="row">${btn("friend","Change my friend","sm")}</div>`:"";
  return h+(api.kid()||api.tryOnly()?"":report(S))}
 
-function report(S){const played=[...FLOWS,...Object.keys(S.lab).filter(isSkill)].filter(f=>S.lab[f]?.hist?.length),sumr=a=>a.reduce((x,h)=>[x[0]+h.right,x[1]+h.total],[0,0]);let h=`<div class="rep"><h3>For parents: how his math is going</h3>`;
- h+=school(S);if(!played.length)return h+`<p class="note">Nothing yet. After his first mission you will see each game, his level and what to practice.</p></div>`;
+function report(S){const played=[...FLOWS,...Object.keys(S.lab).filter(isSkill)].filter(f=>S.lab[f]?.hist?.length),sumr=a=>a.reduce((x,h)=>[x[0]+h.right,x[1]+h.total],[0,0]);let h=T`<div class="rep"><h3>For parents: how his math is going</h3>`;
+ h+=school(S);if(!played.length)return h+T`<p class="note">Nothing yet. After his first mission you will see each game, his level and what to practice.</p></div>`;
  const rows=played.map(f=>{const L=S.lab[f],last=L.hist.slice(0,5),[r,t]=sumr(last),pc=Math.round(r/t*100),m={};last.forEach(x=>x.missed.forEach(z=>m[z]=(m[z]||0)+1));const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);return {f,L,pc,top}});
  h+=rows.map(({f,L,pc,top})=>`<div class="bar3 lr"><span>${info(f)[0]} ${info(f)[1]}<br><small>Level ${L.lv} of ${X.MAXLV} · played ${L.runs}</small></span><div class="bar"><i style="width:${pc}%;--c:${pc>=80?"var(--leaf)":pc>=50?"var(--sun)":"var(--coral)"}"></i></div><b>${pc}%</b></div>${top.length&&(["story","catch","line"].includes(f)||G.GAMES.includes(f))?`<p class="note">Tricky lately: ${top.map(esc).join(", ")}</p>`:""}`).join("");
- h+=`<p class="note">The bar is how often he is right on the first try, over his last 5 games. 70 to 90% is ideal: hard enough to learn from. The app makes each game harder or easier by itself. Levels 1 to 3 are 2nd grade; level 4 is a first look at 3rd grade.</p>`;
- const fix=Object.keys(S.fix);if(fix.length)h+=`<p><b>Sums that keep coming back until he knows them:</b> ${fix.slice(0,12).map(k=>esc(X.fact(k).text)).join(" · ")}</p>`;
+ h+=T`<p class="note">The bar is how often he is right on the first try, over his last 5 games. 70 to 90% is ideal: hard enough to learn from. The app makes each game harder or easier by itself. Levels 1 to 3 are 2nd grade; level 4 is a first look at 3rd grade.</p>`;
+ const fix=Object.keys(S.fix);if(fix.length)h+=T`<p><b>Sums that keep coming back until he knows them:</b> ${fix.slice(0,12).map(k=>esc(X.fact(k).text)).join(" · ")}</p>`;
  const w=[...rows].sort((a,b)=>a.pc-b.pc)[0];
- return h+`<div class="ok"><b>Try tonight, no screen (${info(w.f)[1]}):</b> ${isSkill(w.f)?TRYG[G.SKILL[w.f.slice(2)].group]:TRY[w.f]}</div></div>`}
+ return h+`<div class="ok"><b>Try tonight, no screen (${info(w.f)[1]}):</b> ${isSkill(w.f)?T(TRYG[G.SKILL[w.f.slice(2)].group]):T(TRY[w.f])}</div></div>`}
 // what school is teaching now, and a map of all 2nd grade skills
 const STATE={strong:["✓","Strong"],learning:["◐","Learning"],help:["!","Needs help"],new:["○","Not tried yet"]};
 function school(S){const now=focusOn(S,today()),all=Object.keys(G.SKILL),n=k=>all.filter(i=>skillState(S.skill[i])==k).length;
- return `<div class="q"><label for="focusSel">🏫 What is school teaching this week?</label><select id="focusSel"><option value="">Nothing special</option>${G.GROUPS.map(g=>`<optgroup label="${g[1]}">${g[2].map(([id,nm])=>`<option value="${id}"${id==now?" selected":""}>${nm}</option>`).join("")}</optgroup>`).join("")}</select></div><p class="note">${now?`His main game is <b>${G.SKILL[now].name}</b> for 7 days from the day you picked it.`:"Pick a skill, and it becomes his main game for 7 days."}</p>
+ return `<div class="q"><label for="focusSel">🏫 What is school teaching this week?</label><select id="focusSel"><option value="">Nothing special</option>${G.GROUPS.map(g=>`<optgroup label="${g[1]}">${g[2].map(([id,nm])=>`<option value="${id}"${id==now?" selected":""}>${nm}</option>`).join("")}</optgroup>`).join("")}</select></div><p class="note">${now?T`His main game is <b>${G.SKILL[now].name}</b> for 7 days from the day you picked it.`:T("Pick a skill, and it becomes his main game for 7 days.")}</p>
  <details class="story"${n("new")<all.length?" open":""}><summary>2nd grade map: ${n("strong")} of ${all.length} skills strong</summary><p class="note">${Object.entries(STATE).map(([k,s])=>`<span class="chip ${k}">${s[0]} ${s[1]}</span>`).join(" ")}</p>${G.GROUPS.map(g=>`<h4>${g[0]} ${g[1]}</h4><div>${g[2].map(([id,nm])=>{const k=skillState(S.skill[id]);return `<span class="chip ${k}" title="${STATE[k][1]}">${STATE[k][0]} ${nm}</span>`}).join(" ")}</div>`).join("")}</details>`}
 
 // redraw only when something changed, so a sync never wipes what he is typing

@@ -205,8 +205,8 @@ export function apply(S,e){
  if(child&&!childMay.includes(e.type))return S;
  switch(e.type){
  case "import":{const n=migrate(JSON.parse(JSON.stringify(p.state)));if(p.state?.earned==null)n.earned=num(n.pts)+num(n.save)+num(n.give);n.rewards.forEach(r=>{if(r.t=="Big Lego or puzzle set fund"&&r.c==800)r.c=500});return (e.at||ts)>=HEALTH_FROM?addHealth(n):n}
- case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pin","pinH","pinSalt","devices"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
- case "config":["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
+ case "reset":{const n=DEF();["who","grown","setup","name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pin","pinH","pinSalt","devices"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
+ case "config":["who","grown","setup","name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
  case "tick":{const t=find(S.tasks,p.task);if(!t||stale(p.day))break;
   const has=list(S.done,p.day).includes(t.id),wait=list(S.pending,p.day).includes(t.id),drop=m=>put(m,p.day,list(m,p.day).filter(x=>x!=t.id));
   if(child&&(e.at||ts)>=APPROVAL_FROM){          // he can ask, or take the ask back, but not change what was approved
@@ -276,4 +276,4 @@ export function build(events){
  return mathsOnly(starLevels(addHealth(S)));
 }
 
-export {uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,dayOk,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,migrate,weekStars};
+export {R_,G_,LABTASK,GAMETASK,REWARDS,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,dayOk,goodDays,goodTotal,minus60,mustDone,rate,fmt12,DEF,migrate,weekStars};

@@ -4,6 +4,8 @@ import * as stories from "./read.js";
 import * as world from "./world.js";
 import {mic} from "./mic.js";
 import * as cheer from "./cheer.js";
+import * as setup from "./setup.js";
+import {T,setWords,cleanGrown,PRON} from "./words.js";
 import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,unread,replies,TALK,rate,fmt12,DEF,weekStars} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body & health","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
@@ -26,6 +28,7 @@ const VOICES=[
  ["Teacher","Got a math question wrong? Great. Now you know exactly what to practice."],
  ["Coach","Don't compare yourself to anyone else. Beat yesterday's you."],
  ["Teacher","Sleep is when your brain saves what you learned. Lights out on time is part of studying."]];
+const OURLOG=new Set(["Mom or Dad answered my math question","Made a math question for Mom or Dad","Race to 21 with Mom or Dad","Stars from Mom or Dad"]);
 const PRAISE=["You did it even though it was boring. That's discipline.","You kept your promise to yourself.","Done. That's how habits get built.","You stuck with it. Nice effort.","Step by step. That's how it's done."];
 const MWF="w:1,3,5",TTSS="w:0,2,4,6",SCHOOLNIGHT="w:0,1,2,3,4";
 const SENT=3;let asking="",typed="",rmNote="",sentKind="all",sentMore=SENT;const quizTyped={};
@@ -43,10 +46,15 @@ const toast=m=>{const e=$("toast");e.textContent=m;e.classList.add("on");clearTi
 const nm=()=>S.name||"Your";
 
 // every change is one event; the screen is rebuilt from the list
+// the words for this family: he, she or they, and what the grown-ups are called
+const ours=[];{const RX=/\b(he|his|him|himself)\b|Mom (or|and|&) Dad/i,w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+ for(let n=w.nextNode();n;n=w.nextNode())if(n.nodeType==3){if(RX.test(n.data))ours.push([n.data,x=>{n.data=x}])}else for(const a of ["aria-label","placeholder"])if(RX.test(n.getAttribute(a)||""))ours.push([n.getAttribute(a),x=>n.setAttribute(a,x)])}
+let wordsNow="";
+function learn(s){setWords(s);const k=s.who+"|"+s.grown;if(k!=wordsNow){wordsNow=k;ours.forEach(([t,f])=>f(T(t)));drawWhy();drawWhy.ideas();setKind(kind)}return s}
 function dispatch(type,payload={}){if(role=="parent"&&!childId){toast("Add your child first.");return}
  const e={id:store.newId(),role:kid()?"child":"parent",type,payload:JSON.parse(JSON.stringify(payload)),ts:Math.max(Date.now(),(events.at(-1)?.ts||0)+1)};
  e.seq=role=="local"?undefined:1e15+e.ts;
- events.push(e);const before=Object.keys(S.weekPaid).length;S=build(events);if(Object.keys(S.weekPaid).length>before)toast("Great week! 5 good days, +10 ★");
+ events.push(e);const before=Object.keys(S.weekPaid).length;S=learn(build(events));if(Object.keys(S.weekPaid).length>before)toast("Great week! 5 good days, +10 ★");
  render();store.add(e)}
 function level(){let i=0,g=S.earned;LEVELS.forEach((l,j)=>{if(g>=l[1])i=j});return i}
 function ownWeek(){let d=0,o=0;const m=monday(new Date());for(let i=0;i<7;i++){const x=addD(m,i);if(x>new Date())break;const k=key(x),dn=S.done[k]||[],ow=S.own[k]||[];S.tasks.forEach(t=>{if(t.kind=="star"&&dn.includes(t.id)){d++;if(ow.includes(t.id))o++}})}return [o,d]}
@@ -79,11 +87,11 @@ function render(){
  $("sPts").textContent=S.pts;$("sGood").textContent=goodDays(S,now)+"/5";const [ow,od]=ownWeek();$("sLvl").textContent=LEVELS[level()][0];
  hill();
  const v=VOICES[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%VOICES.length];
- $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(v[0])} says</b><p>${esc(v[1])}</p></div>`;
+ $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(T(v[0]))} says</b><p>${esc(v[1])}</p></div>`;
  const wait=kid()?unread(S):[],seen=S.notes.filter(n=>!n.gone&&!wait.includes(n)),recent=seen.filter(n=>!n.m&&now-n.ts<7*864e5).slice(0,2),msgs=seen.filter(n=>n.m&&now-n.ts<2*864e5).slice(0,3),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
  $("notes").hidden=!recent.length&&!msgs.length&&!ans.length&&!wait.length;
  const env=(msg,icon,title,many)=>{const c=wait.filter(n=>!!n.m==msg).length;return c?`<button type="button" class="envCard${msg?" msg":""}" data-env="${msg?1:""}"><span aria-hidden="true">${icon}</span><span><b>${title}</b>${c>1?c+" "+many+" to open":"Tap to open"}</span></button>`:""};
- $("notes").innerHTML=env(true,"✉️","Mom or Dad sent you a message","messages")+env(false,"💌","Someone noticed something good about you!","notes")+(msgs.length?`<b class="nh">💬 Messages from Mom &amp; Dad</b>`+msgs.map(n=>`<article class="noteCard msg"><p>${esc(n.t)}</p><div class="nf"><small>${noteDay(n.ts,now)}</small>${n.r!=null?`<small>You: ${replies(n)[n.r].join(" ")}</small>`:""}</div></article>`).join(""):"")+(ans.length?`<div class="ansBox">`+`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join("")+`</div>`:"")+(recent.length?`<b class="nh">🌟 Mom &amp; Dad noticed</b>`+recent.map((n,i)=>`<article class="noteCard w${i%4}"><p>${esc(n.t)}</p><div class="nf"><small>${noteDay(n.ts,now)}</small>${n.p?`<span class="gift">+${esc(n.p)} ★</span>`:""}</div></article>`).join(""):"");
+ $("notes").innerHTML=env(true,"✉️",T("Mom or Dad sent you a message"),"messages")+env(false,"💌","Someone noticed something good about you!","notes")+(msgs.length?T`<b class="nh">💬 Messages from Mom &amp; Dad</b>`+msgs.map(n=>`<article class="noteCard msg"><p>${esc(n.t)}</p><div class="nf"><small>${noteDay(n.ts,now)}</small>${n.r!=null?`<small>You: ${replies(n)[n.r].join(" ")}</small>`:""}</div></article>`).join(""):"")+(ans.length?`<div class="ansBox">`+`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join("")+`</div>`:"")+(recent.length?T`<b class="nh">🌟 Mom &amp; Dad noticed</b>`+recent.map((n,i)=>`<article class="noteCard w${i%4}"><p>${esc(n.t)}</p><div class="nf"><small>${noteDay(n.ts,now)}</small>${n.p?`<span class="gift">+${esc(n.p)} ★</span>`:""}</div></article>`).join(""):"");
  // point goals: this week and one dream reward
  const got=weekStars(S,now),goal=Math.max(1,+S.weekGoal||50),dr=S.rewards.find(r=>r.id==S.dream);
  // pace = average of the last two full weeks that had stars, otherwise the weekly goal
@@ -96,7 +104,7 @@ function render(){
  if($("goals")._h!==gh){$("goals")._h=gh;$("goals").innerHTML=gh}
  const md=S.mood[k];
  $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" aria-pressed="${md==m[0]}"><i aria-hidden="true">${m[3]}</i>${m[1]}</button>`).join("");
- $("moodNote").textContent=md=="angry"?"It is OK to feel angry. It is not OK to hurt anyone. Try the calm steps below, then tell Mom or Dad what happened.":md=="low"||md=="upset"?"Thanks for telling. Try the calm steps below, then talk with Mom or Dad.":"All feelings are OK. Naming them helps you handle them.";
+ $("moodNote").textContent=md=="angry"?T("It is OK to feel angry. It is not OK to hurt anyone. Try the calm steps below, then tell Mom or Dad what happened."):md=="low"||md=="upset"?T("Thanks for telling. Try the calm steps below, then talk with Mom or Dad."):"All feelings are OK. Naming them helps you handle them.";
  const [mdn,mall]=mustDone(S,d),open=mdn>=mall,big=d.getDay()==+S.scrDay,mins=big?S.scrW:S.scrS;
  $("screens").className="screens"+(open?" open":"");
  $("screens").innerHTML=open?`<b>${big?"Screen day: "+esc(mins)+" min unlocked":"Up to "+esc(mins)+" min if needed"}</b><span>Must-dos finished. Enjoy, and screens off by ${esc(fmt12(minus60(S.bed)))}.</span>`:`<b>Screens: ${mdn} of ${mall} must-dos done</b><span>First the must-dos, then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`;
@@ -114,27 +122,27 @@ function render(){
   const g=t.time<"12:00"?"Morning":t.time<"18:30"?(isWk(d)?"Afternoon":"After school"):"Evening",head=g!=grp?`<li class="grp">${g}</li>`:"";grp=g;
   const note=(S.redo[k]||{})[t.id],reminded=(S.told[k]||[]).includes(t.id),pick=(attr,sel,txt)=>`<button class="own${sel?" on":""}" ${attr}="${esc(t.id)}" aria-pressed="${sel}">${txt}</button>`;
   let under="";
-  if(pend){under=`<span class="state wait">✓ You did it! Waiting for ${kid()?"Mom or Dad":"approval"}.</span>`;
+  if(pend){under=`<span class="state wait">✓ You did it! Waiting for ${kid()?T("Mom or Dad"):"approval"}.</span>`;
    if(st)under+=`<span class="how">${wait||reminded?"":"How did you do it?"}${pick("data-o",wait,(wait?"✓ ":"")+"By myself +"+OWN)}${pick("data-rem",reminded&&!wait,(reminded&&!wait?"✓ ":"")+"I was reminded")}</span>`}
   else if(ok){under=`<span class="state ok">✓ Done${mine?", all by yourself! +"+OWN+" ★":""}</span>`;
-   if(st&&!kid())under+=`<span class="how">${pick("data-o",mine,mine?"✓ On my own +"+OWN:"Did it on his own? +"+OWN)}</span>`}
+   if(st&&!kid())under+=`<span class="how">${pick("data-o",mine,mine?"✓ On my own +"+OWN:T("Did it on his own? +")+OWN)}</span>`}
   else if(redo)under=`<span class="again"><b>Not yet. Try again.</b>${note?`<br>${esc(note)}`:""}<br><small>Tick it when you have. Not sure why? Ask calmly.</small></span>`;
   return head+`<li class="task${ok?" done":pend?" wait":redo?" redo":""}" style="--c:${a[1]}"><time>${esc(fmt12(t.time).slice(0,-3))}<small>${fmt12(t.time).slice(-2)}</small></time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${ok||pend?"✓":redo?"↻":""}</button><div><div class="tx">${esc(t.t)}</div>${t.sub?`<div class="tag">${esc(t.sub)}</div>`:""}${t.must?'<span class="must">must-do</span>':""}${isToday&&!on&&/^math mission/i.test(t.t)?'<button class="own" data-lab="1">Open the Math lab →</button>':""}${under}</div><span class="pt star">${st?"+"+esc(t.pts)+" ★":""}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
  // jars
  $("jSpend").textContent=S.pts;$("jSave").textContent=S.save;$("jGive").textContent=S.give;$("useGive").disabled=S.give<100;
- $("pending").innerHTML=S.req.length?`<h2>Waiting for Mom or Dad</h2>`+S.req.map(q=>`<div class="req"><span>${esc(q.t)}${q.type=="reward"?" · "+esc(q.c)+" ★ held":""}</span>${q.type=="reward"?`<button class="sm" data-cancel="${esc(q.id)}">Cancel</button>`:""}</div>`).join(""):"";
+ $("pending").innerHTML=S.req.length?T`<h2>Waiting for Mom or Dad</h2>`+S.req.map(q=>`<div class="req"><span>${esc(q.t)}${q.type=="reward"?" · "+esc(q.c)+" ★ held":""}</span>${q.type=="reward"?`<button class="sm" data-cancel="${esc(q.id)}">Cancel</button>`:""}</div>`).join(""):"";
  const rows=m=>Object.entries(m).flatMap(([day,ids])=>ids.map(id=>({day,id,t:S.tasks.find(x=>x.id==id)}))).filter(c=>c.t);
  const ticks=rows(S.pending),claims=rows(S.ownAsk).filter(c=>!(S.pending[c.day]||[]).includes(c.id));
  const dayName=day=>new Date(day+"T12:00").toLocaleDateString(undefined,{weekday:"long"});
  const tickRows=ticks.map(c=>{const st=c.t.kind=="star",self=st&&(S.ownAsk[c.day]||[]).includes(c.id),btn=(txt,a,cls="")=>`<button class="sm ${cls}" data-ap="${esc(c.id)}" data-day="${c.day}" ${a}>${txt}</button>`;
-  if(asking==c.day+"|"+c.id)return `<div class="req why"><span><b>Not yet: ${esc(c.t.t)}</b><br><span class="tag">What should he do? He will see this.</span></span><span class="row">${REASONS.map(x=>btn(x,`data-note="${esc(x)}"`)).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write it: your water bottle is missing" aria-label="What to fix" value="${esc(typed)}">${btn("Send",'data-send="1"',"go")}${btn("Back",'data-back-row="1"')}</span></div>`;
-  return `<div class="req"><span><b>${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)}${self?" · says: did it without a reminder":""}</span></span><span class="row">${self?btn("Yes, by himself +"+(+c.t.pts+OWN),'data-yes="1" data-self="1"',"go")+btn("Yes, reminded +"+esc(c.t.pts),'data-yes="1"'):btn(st?"Yes +"+esc(c.t.pts):"Yes",'data-yes="1"',"go")}${btn("Not yet",'data-why="1"')}</span></div>`}).join("")+(ticks.length>1?`<div class="row" style="margin:6px 0"><button class="go" data-all>Yes to all (${ticks.length})</button></div>`:"");
+  if(asking==c.day+"|"+c.id)return T`<div class="req why"><span><b>Not yet: ${esc(c.t.t)}</b><br><span class="tag">What should he do? He will see this.</span></span><span class="row">${REASONS.map(x=>btn(x,`data-note="${esc(x)}"`)).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write it: your water bottle is missing" aria-label="What to fix" value="${esc(typed)}">${btn("Send",'data-send="1"',"go")}${btn("Back",'data-back-row="1"')}</span></div>`;
+  return `<div class="req"><span><b>${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)}${self?" · says: did it without a reminder":""}</span></span><span class="row">${self?btn(T("Yes, by himself +")+(+c.t.pts+OWN),'data-yes="1" data-self="1"',"go")+btn("Yes, reminded +"+esc(c.t.pts),'data-yes="1"'):btn(st?"Yes +"+esc(c.t.pts):"Yes",'data-yes="1"',"go")}${btn("Not yet",'data-why="1"')}</span></div>`}).join("")+(ticks.length>1?`<div class="row" style="margin:6px 0"><button class="go" data-all>Yes to all (${ticks.length})</button></div>`:"");
  const typing=/^(whyIn$|qz-)/.test(document.activeElement?.id||"")?document.activeElement.id:"";
  const feels=[0,1].map(i=>key(addD(now,-i))).filter(day=>["low","angry","upset"].includes(S.mood[day])&&!S.heard[day]),talks=S.notes.filter(n=>n.m&&!n.gone&&n.r===TALK&&!n.talked),full=S.give>=100;
  const won=[0,7].map(i=>addD(now,-i)).filter(x=>weekStars(S,x)>=Math.max(1,+S.weekGoal||50)&&!S.treated[weekKey(x)]).map(weekKey);
  const quiz=S.stump.filter(x=>x.reply==null);
- const extra=quiz.map(x=>`<form class="req why" data-quiz="${esc(x.id)}"><span><b>✍️ He made a math question for you</b><br>"${esc(x.q)}"</span><span class="row"><input id="qz-${esc(x.id)}" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Your answer" aria-label="Your answer" value="${esc(quizTyped[x.id]||"")}"><button class="sm go">Send</button></span></form>`).join("")+won.map(w=>`<div class="req"><span><b>🎉 He reached his weekly goal</b><br><span class="tag">Week of ${new Date(w+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})} · his treat: ${esc(S.treat)}</span></span><button class="sm go" data-treat="${w}">Done</button></div>`).join("")+talks.map(n=>`<div class="req feel"><span><b>🙋 He wants to talk</b><br><span class="tag">He answered your message: "${esc(n.t)}"</span></span><button class="sm go" data-talked="${esc(n.id)}">We talked</button></div>`).join("")+feels.map(day=>`<div class="req feel"><span><b>${{upset:"😢 He felt upset",angry:"😠 He felt angry",low:"😔 He felt low"}[S.mood[day]]} ${day==key(now)?"today":"yesterday"}</b><br><span class="tag">${S.mood[day]=="angry"?`Let him cool down first. Then: "You felt angry. What happened?"`:`Listen first: "That sounds hard. Tell me more."`}</span></span><button class="sm go" data-heard="${day}">We talked</button></div>`).join("")+(full?`<div class="req"><span><b>His give jar is full (${S.give} stars)</b><br><span class="tag">Choose a good deed or donation together.</span></span><button class="sm go" data-gave="1">We did it</button></div>`:""),nExtra=feels.length+talks.length+(full?1:0)+won.length+quiz.length;
- $("approvals").innerHTML=`<h2>Waiting for you</h2>`+extra+tickRows+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No bonus</button></span></div>`).join("")+(S.req.length?S.req.map(q=>asking=="req|"+q.id?`<div class="req why"><span><b>Not yet: ${esc(q.t)}</b><br><span class="tag">Tell him why. He will see this.</span></span><span class="row">${RREASONS.map(x=>`<button class="sm" data-no="${esc(q.id)}" data-note="${esc(x)}">${x}</button>`).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write your reason" aria-label="Reason" value="${esc(typed)}"><button class="sm go" data-no="${esc(q.id)}" data-send="1">Send</button><button class="sm" data-back-row="1">Back</button></span></div>`:`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-ask="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length||ticks.length||nExtra?"":`<p class="note" style="margin:0">Nothing waiting. Ticked tasks, reward requests and save-jar requests show here.</p>`);
+ const extra=quiz.map(x=>T`<form class="req why" data-quiz="${esc(x.id)}"><span><b>✍️ He made a math question for you</b><br>"${esc(x.q)}"</span><span class="row"><input id="qz-${esc(x.id)}" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="Your answer" aria-label="Your answer" value="${esc(quizTyped[x.id]||"")}"><button class="sm go">Send</button></span></form>`).join("")+won.map(w=>T`<div class="req"><span><b>🎉 He reached his weekly goal</b><br><span class="tag">Week of ${new Date(w+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})} · his treat: ${esc(S.treat)}</span></span><button class="sm go" data-treat="${w}">Done</button></div>`).join("")+talks.map(n=>T`<div class="req feel"><span><b>🙋 He wants to talk</b><br><span class="tag">He answered your message: "${esc(n.t)}"</span></span><button class="sm go" data-talked="${esc(n.id)}">We talked</button></div>`).join("")+feels.map(day=>`<div class="req feel"><span><b>${{upset:T("😢 He felt upset"),angry:T("😠 He felt angry"),low:T("😔 He felt low")}[S.mood[day]]} ${day==key(now)?"today":"yesterday"}</b><br><span class="tag">${S.mood[day]=="angry"?T`Let him cool down first. Then: "You felt angry. What happened?"`:`Listen first: "That sounds hard. Tell me more."`}</span></span><button class="sm go" data-heard="${day}">We talked</button></div>`).join("")+(full?T`<div class="req"><span><b>His give jar is full (${S.give} stars)</b><br><span class="tag">Choose a good deed or donation together.</span></span><button class="sm go" data-gave="1">We did it</button></div>`:""),nExtra=feels.length+talks.length+(full?1:0)+won.length+quiz.length;
+ $("approvals").innerHTML=`<h2>Waiting for you</h2>`+extra+tickRows+claims.map(c=>`<div class="req"><span><b>Did it without a reminder? ${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)} · +${OWN} star if yes</span></span><span class="row"><button class="sm go" data-own="${esc(c.id)}" data-day="${c.day}" data-yes="1">Yes</button><button class="sm" data-own="${esc(c.id)}" data-day="${c.day}">No bonus</button></span></div>`).join("")+(S.req.length?S.req.map(q=>asking=="req|"+q.id?T`<div class="req why"><span><b>Not yet: ${esc(q.t)}</b><br><span class="tag">Tell him why. He will see this.</span></span><span class="row">${RREASONS.map(x=>`<button class="sm" data-no="${esc(q.id)}" data-note="${esc(x)}">${x}</button>`).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write your reason" aria-label="Reason" value="${esc(typed)}"><button class="sm go" data-no="${esc(q.id)}" data-send="1">Send</button><button class="sm" data-back-row="1">Back</button></span></div>`:`<div class="req"><span><b>${esc(q.t)}</b><br><span class="tag">${q.type=="reward"?esc(q.c)+" stars, already held · ":""}${new Date(q.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="row"><button class="sm go" data-ok="${esc(q.id)}">Yes</button><button class="sm" data-ask="${esc(q.id)}">Not yet</button></span></div>`).join(""):claims.length||ticks.length||nExtra?"":`<p class="note" style="margin:0">Nothing waiting. Ticked tasks, reward requests and save-jar requests show here.</p>`);
  if(typing&&$(typing)){const e=$(typing);e.focus();e.setSelectionRange?.(e.value.length,e.value.length)}
  $("navParent").innerHTML="Parent settings"+(S.req.length+claims.length+ticks.length+nExtra?`<span class="badge">${S.req.length+claims.length+ticks.length+nExtra}</span>`:"");
  const mb=$("modeBar");mb.hidden=role!="local";mb.className=!hasPin()?"off":parent?"par":"kid";
@@ -144,13 +152,13 @@ function render(){
  // notes a parent sent in the last year, newest first: three at first, then ten more at a time. Older ones stay saved
  const sent=S.notes.filter(n=>n.id&&!n.gone&&now-n.ts<365*864e5),sentToday=sent.filter(n=>key(new Date(n.ts))==key(now)),
   picked=sent.filter(n=>sentKind=="all"||!!n.m==(sentKind=="msg")),shown=picked.slice(0,sentMore);
- const rmAsk=sum=>`<span class="row">${sum?`<button type="button" class="sm go" data-rm="1">Remove, take back ${sum} ★</button><button type="button" class="sm" data-rm="0">Remove, he keeps ${sum} ★</button>`:`<button type="button" class="sm go" data-rm="1">Yes, remove</button>`}<button type="button" class="sm" data-rmask="">Back</button></span>`;
+ const rmAsk=sum=>`<span class="row">${sum?T`<button type="button" class="sm go" data-rm="1">Remove, take back ${sum} ★</button><button type="button" class="sm" data-rm="0">Remove, he keeps ${sum} ★</button>`:`<button type="button" class="sm go" data-rm="1">Yes, remove</button>`}<button type="button" class="sm" data-rmask="">Back</button></span>`;
  const sumOf=a=>a.reduce((x,n)=>x+(n.p||0),0);
  const sentDay=ts=>{const d=new Date(ts),k=key(d);return k==key(now)?"Today":k==key(addD(now,-1))?"Yesterday":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric",...(d.getFullYear()!=now.getFullYear()?{year:"numeric"}:{})})};let sentHead="";
  $("sentNotes").innerHTML=sent.length?`<h3 style="margin-top:18px">Notes you sent</h3>`
   +(sent.length>SENT?`<div class="row pickKind" role="group" aria-label="Which notes to show">${[["all","All"],["praise","🌟 Praise"],["msg","💬 Message"]].map(([k,t])=>`<button type="button" class="sm" data-show="${k}" aria-pressed="${sentKind==k}">${t}</button>`).join("")}</div>`:"")
   +(shown.map(n=>{const h=sentDay(n.ts),head=h!=sentHead?`<p class="dayHead">${h}</p>`:"";sentHead=h;
-   return head+`<div class="req"><span><span class="kind${n.m?" msg":""}">${n.m?"💬 Message":"🌟 Praise"}</span><br><b>${esc(n.t)}</b>${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}<br><span class="tag">${new Date(n.ts).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",hour12:true})}${n.r!=null?` · <b>He sent back ${replies(n)[n.r].join(" ")}</b>`:n.seen?` · ${n.m?"✓":"🎉"} He opened it`:unread(S).includes(n)?" · 💌 Not opened yet":""}</span></span>${rmNote==n.id?rmAsk(n.p||0):`<button type="button" class="sm" data-rmask="${esc(n.id)}">Remove</button>`}</div>`}).join("")||`<p class="note">None of this kind in the last year.</p>`)
+   return head+`<div class="req"><span><span class="kind${n.m?" msg":""}">${n.m?"💬 Message":"🌟 Praise"}</span><br><b>${esc(n.t)}</b>${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}<br><span class="tag">${new Date(n.ts).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",hour12:true})}${n.r!=null?T` · <b>He sent back ${replies(n)[n.r].join(" ")}</b>`:n.seen?T` · ${n.m?"✓":"🎉"} He opened it`:unread(S).includes(n)?" · 💌 Not opened yet":""}</span></span>${rmNote==n.id?rmAsk(n.p||0):`<button type="button" class="sm" data-rmask="${esc(n.id)}">Remove</button>`}</div>`}).join("")||`<p class="note">None of this kind in the last year.</p>`)
   +(picked.length>SENT?`<div class="row" style="margin:10px 0">${picked.length>shown.length?`<button type="button" class="sm go" data-more="1">Show ${Math.min(10,picked.length-shown.length)} more</button>`:""}${sentMore>SENT?`<button type="button" class="sm" data-more="0">Show less</button>`:""}<span class="tag">${shown.length} of ${picked.length}</span></div>`:"")
   +(sentKind=="all"&&sentToday.length>1?`<div class="req"><span><b>${sentToday.length} notes today</b></span>${rmNote=="today"?rmAsk(sumOf(sentToday)):`<button type="button" class="sm" data-rmask="today">Clear today's notes</button>`}</div>`:""):"";
  // growth
@@ -161,7 +169,7 @@ function render(){
  $("areas").innerHTML=Object.entries(AREAS).map(([k2,a])=>`<div class="bar3" style="--c:${a[1]}"><span>${a[0]}</span><div class="bar"><i style="width:${wk[k2]/mx*100}%"></i></div><b>${wk[k2]}</b></div>`).join("");
  $("moodWeek").innerHTML=Array.from({length:7},(_,i)=>{const x=addD(monday(now),i),m=MOODS.find(z=>z[0]==S.mood[key(x)]);return `<div><i aria-hidden="true">${m?m[3]:""}</i>${x.toLocaleDateString(undefined,{weekday:"short"})}<br>${m?m[1]:"–"}</div>`}).join("");
  $("levels").innerHTML=LEVELS.map((l,i)=>`<div class="bar3" style="--c:${i<=level()?"var(--coral)":i==level()+1?"var(--sun)":"var(--line)"}"><span>${l[0]}</span><div class="bar"><i style="width:${Math.min(100,S.earned/Math.max(1,l[1])*100)}%"></i></div><b>${l[1]}</b></div>`).join("");
- $("log").innerHTML=S.log.map(l=>`<li><span>${esc(l.t)}<br><span class="tag">${new Date(l.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="p ${l.p<0?"neg":""}">${l.p?(l.p>0?"+":"")+esc(l.p)+" "+esc(l.u||"★"):""}</span></li>`).join("")||`<li class="note">Stars and notes show here.</li>`;
+ $("log").innerHTML=S.log.map(l=>`<li><span>${OURLOG.has(l.t)?T(l.t):esc(l.t)}<br><span class="tag">${new Date(l.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}</span></span><span class="p ${l.p<0?"neg":""}">${l.p?(l.p>0?"+":"")+esc(l.p)+" "+esc(l.u||"★"):""}</span></li>`).join("")||`<li class="note">Stars and notes show here.</li>`;
  const wkk=weekKey(now),r=S.refl[wkk]||{},g=S.goals[wkk]||{};
  $("weekLbl").textContent="Week of "+new Date(wkk+"T12:00").toLocaleDateString(undefined,{month:"long",day:"numeric"});
  const fill=(id,val)=>{const e=$(id);if(document.activeElement!==e)e.value=val??""};
@@ -172,13 +180,14 @@ function render(){
  draft("gGoal",g.goal);draft("gWhen",g.when);draft("gThen",g.then);$("goalDone").checked=!!g.done;
  draft("hWhat",S.hard.what);draft("hUntil",S.hard.until);draft("hFocus",S.hard.focus);
  // parent
- fill("pName",S.name);fill("pAge",S.age);fill("pBed",S.bed);fill("pWake",S.wake);fill("pScrS",S.scrS);fill("pScrW",S.scrW);fill("pScrD",S.scrDay);fill("pGoal",S.weekGoal);fill("pTreat",S.treat);
+ fill("pName",S.name);fill("pAge",S.age);fill("pBed",S.bed);fill("pWake",S.wake);fill("pScrS",S.scrS);fill("pScrW",S.scrW);fill("pScrD",S.scrDay);fill("pGoal",S.weekGoal);fill("pTreat",S.treat);fill("pWho",["she","they"].includes(S.who)?S.who:"he");fill("pGrown",S.grown||"Mom and Dad");
+ const asks=role=="parent"&&!!childId&&S.setup===0;document.body.classList.toggle("setup",asks);setup.render(asks,childId);$("delName").textContent=S.name||"this child";
  const [lo,hi]=sleepNeed(+S.age||9),h=sleepHrs();
  $("sleepChk").innerHTML=`<div class="${h<lo?"warn":"ok"}">${h.toFixed(1)} hours of sleep. Recommended at age ${esc(S.age)}: ${lo}–${hi} hours.${h<lo?" Try an earlier lights out.":""}</div>`;
  $("intNote").textContent=S.intWeek==wkk?"Interest already paid this week.":`This week's interest: ${Math.ceil(S.save*.1)} stars.`;
  $("payInt").disabled=S.intWeek==wkk||S.save<1;
  const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(S,t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
- $("grads").innerHTML=ready6.map(([t,[a,b]])=>`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
+ $("grads").innerHTML=ready6.map(([t,[a,b]])=>T`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
  $("wall").innerHTML=cheer.wall(S,kid());$("wall").hidden=!$("wall").innerHTML;
  lab.render();stories.render();world.render();cheer.check();
  edit();
@@ -198,14 +207,14 @@ const R=[
  ["New habits took a median of about 66 days to become automatic (range 18–254). Missing a single day didn't derail them.","Lally et al. 2010","Graduation rule; a good week is 5 of 7 good days instead of a fragile streak","moderate"],
  ["Praising effort and strategy (\"you tried a new way\") leads to more persistence after failure than praising ability (\"you're smart\").","Mueller & Dweck 1998; Cimpian et al. 2007; Gunderson et al. 2013","Messages and notes praise process; the app never calls him smart or a champion","moderate"],
  ["Growth-mindset lessons have small average effects on grades, larger for struggling students. How parents react to failure shapes children's mindset more than parents' own beliefs.","Sisk et al. 2018 meta-analysis; Yeager et al. 2019; Haimovitz & Dweck 2016","\"Best mistake\" in the Sunday talk; parents treat failure as learning","mixed"],
- ["Grit predicts success only modestly and overlaps with conscientiousness. Sticking with a chosen challenge is still a trainable skill.","Credé, Tynan & Harms 2017 meta-analysis; Duckworth's family \"hard thing\" rule","He picks one hard thing and keeps it until a set date","mixed"],
+ ["Grit predicts success only modestly and overlaps with conscientiousness. Sticking with a chosen challenge is still a trainable skill.","Credé, Tynan & Harms 2017 meta-analysis; Duckworth's family \"hard thing\" rule","He picks one hard thing, to keep until a set date","mixed"],
  ["Focused practice with a specific goal and feedback matters, but explains only part of skill (about 18–26% in sport, music and games).","Macnamara, Hambrick & Oswald 2014","Practice has one focus per week; enjoyment and rest also count","moderate"],
- ["Children are most motivated when they feel autonomy, competence and connection.","Ryan & Deci 2000; Grolnick, autonomy-supportive parenting","He sets his goal, picks his hard thing and rewards, and checks in on feelings","strong"],
+ ["Children are most motivated when they feel autonomy, competence and connection.","Ryan & Deci 2000; Grolnick, autonomy-supportive parenting","He can set his goal, choose his hard thing and rewards, and check in on feelings","strong"],
  ["Warm parenting with clear, explained rules is linked to better grades, behavior and wellbeing than harsh or permissive styles.","Baumrind; Pinquart 2016–2017 meta-analyses","No star fines or shaming; routines are clear, praise is warm","strong"],
  ["\"When X happens, I will do Y\" plans strongly improve follow-through (effect size about 0.65).","Gollwitzer & Sheeran 2006 meta-analysis","Weekly goal is written as a when–then plan","strong"],
  ["Testing yourself and spreading out study beat re-reading for long-term learning.","Dunlosky et al. 2013; Cepeda et al. 2006","Homework ends with saying 3 things learned without looking; My World asks old facts again after days, a week and a month","strong"],
  ["Children understand a text better when they already know something about its topic, and lessons rich in science and social studies build vocabulary.","Recht & Leslie 1988; Hwang, Cabell & Joyner 2022 meta-analysis","My World: one small topic a day from six areas","moderate"],
- ["Children 6–12 need 9–12 hours of sleep; teens 13–18 need 8–10.","American Academy of Sleep Medicine, Paruthi et al. 2016","Sleep check in Parent settings; lights out 8:40 PM gives about 10 hours","strong"],
+ ["Children 6–12 need 9–12 hours of sleep; teens 13–18 need 8–10.","American Academy of Sleep Medicine, Paruthi et al. 2016","Sleep check in Parent settings","strong"],
  ["Children 5–17 should average 60 minutes a day of moderate to vigorous activity.","World Health Organization 2020","A daily play-outside slot; aim for 60 minutes across the day","strong"],
  ["Unstructured free play builds creativity, problem solving and stress control.","Ginsburg 2007 and Yogman et al. 2018, American Academy of Pediatrics","Protected free play time after school","moderate"],
  ["Parents who name and accept children's emotions raise kids with better emotional control.","Gottman 1997; Havighurst et al. 2010, Tuning in to Kids trial","Daily feelings check-in; parents see the week","moderate"],
@@ -219,7 +228,7 @@ const R=[
  ["Number lines, pictures of quantities and story problems are recommended for children who find math hard.","What Works Clearinghouse practice guide, 2021","Jump the line, bar pictures and story math","strong"],
  ["Children understand more when they are taught to ask and answer questions about a text, look back in it, and retell it.","What Works Clearinghouse practice guide, 2010 (kindergarten to 3rd grade)","Stories page: look back after a wrong answer, then retell and talk","strong"],
  ["Mixed practice of different problem types beat practicing one type at a time on later tests.","Rohrer, Dedrick & Stershic 2015","Every mission mixes three different games; missed sums come back on later days","moderate"],
- ["Older children tried harder when they were teaching a computer character than when learning for themselves.","Chase et al. 2009","He helps his math friend find mistakes, and writes questions for Mom and Dad","moderate"],
+ ["Older children tried harder when they were teaching a computer character than when learning for themselves.","Chase et al. 2009","Helping his math friend find mistakes, and writing questions for Mom and Dad","moderate"],
  ["Families who did short math stories together saw gains in first grade. Other researchers questioned the size of the effect.","Berkowitz et al. 2015","One math thing to talk about at dinner, and one to try with no screen","mixed"],
  ["Playing simple number board games improved young children's number sense.","Siegler & Ramani 2008","Family math games in the plan","moderate"],
  ["When math-anxious parents help a lot with homework, children learn less and become more anxious.","Maloney et al. 2015","Plan: never say \"I'm bad at math\"; keep help calm and short","moderate"],
@@ -227,10 +236,10 @@ const R=[
  ["Reminders that fade gradually help children take over routines.","Prompt-fading and self-management research","3-stage reminder plan and a parent-confirmed \"on my own\" star","reasoned"],
  ["A climate of personal improvement, rather than beating others, goes with more enjoyment and less anxiety in young athletes.","Ames 1992; Harwood et al. 2015 review","Only his own progress is shown; no rankings","moderate"]];
 const EVC={strong:"#8fd3c7",moderate:"#a9c6ff",mixed:"#ffe08a",reasoned:"#ffb3b5"};
-$("rtab").innerHTML=R.map(r=>`<tr><td>${r[0]}</td><td class="src">${r[1]}</td><td>${r[2]}</td><td><span class="ev" style="--c:${EVC[r[3]]}">${r[3]}</span></td></tr>`).join("");
+const drawWhy=()=>{$("rtab").innerHTML=R.map(r=>r.map(x=>T(x))).map(r=>`<tr><td>${r[0]}</td><td class="src">${r[1]}</td><td>${r[2]}</td><td><span class="ev" style="--c:${EVC[r[3]]}">${r[3]}</span></td></tr>`).join("")};
 const IDEAS=[
  ["Catch him doing well","Aim for many more positive comments than corrections. Describe the act: \"You put your shoes away without being asked.\""],
- ["Calm, short consequences","When rules break, use a calm, brief, related consequence, then reconnect. Don't take away stars he's earned."],
+ ["Calm, short consequences","When rules break, use a calm, brief, related consequence, then reconnect. Don't take away stars he has earned."],
  ["Talk about mistakes at dinner","Share your own mistake of the day first. Ask \"What did you try? What will you try next?\""],
  ["15 minutes of his time","Daily one-on-one play that he leads: no phone, no teaching, no correcting."],
  ["Plan with him, not for him","Build the schedule together and let him choose the order of evening tasks."],
@@ -239,7 +248,7 @@ const IDEAS=[
  ["Model it","Read where he can see you, put your phone away at meals, apologize when you're wrong."],
  ["Protect the basics","Sleep, active play, family meals and free time come before extra classes."],
  ["Notice his feelings","If he picks low or upset, listen first: \"That sounds hard. Tell me more.\" Problem-solve only afterwards."]];
-$("ideas").innerHTML=IDEAS.map(i=>`<div><h3>${i[0]}</h3><p>${i[1]}</p></div>`).join("");
+drawWhy.ideas=()=>{$("ideas").innerHTML=IDEAS.map(i=>`<div><h3>${T(i[0])}</h3><p>${T(i[1])}</p></div>`).join("")};
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==b.dataset.v));edit()});
 $("prevD").onclick=()=>{cur=addD(cur,-1);render()};$("nextD").onclick=()=>{cur=addD(cur,1);render()};$("todayD").onclick=()=>{cur=new Date();render()};
@@ -247,9 +256,9 @@ $("moods").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const k
 $("approvals").addEventListener("input",e=>{const f=e.target.closest("[data-quiz]");if(f)quizTyped[f.dataset.quiz]=e.target.value});
 $("approvals").addEventListener("submit",e=>{const f=e.target.closest("[data-quiz]");if(!f)return;e.preventDefault();const id=f.dataset.quiz,v=String(quizTyped[id]||"").trim(),x=S.stump.find(z=>z.id==id);if(!x)return;
  if(!/^\d{1,5}$/.test(v)){toast("Write your answer as a number.");return}
- delete quizTyped[id];document.activeElement?.blur?.();dispatch("stump_reply",{id,v:+v});toast(+v==x.a?"Same answer as his! He will see it.":`He says ${x.a}. Ask him to show you how.`)});
+ delete quizTyped[id];document.activeElement?.blur?.();dispatch("stump_reply",{id,v:+v});toast(+v==x.a?T("Same answer as his! He will see it."):T`He says ${x.a}. Ask him to show you how.`)});
 $("tasks").onclick=e=>{if(e.target.closest("[data-lab]")){document.querySelector("nav [data-v=practice]").click();scrollTo(0,0);return}
- if(kid()&&!isTodayK(key(cur))&&e.target.closest("[data-o],[data-t],[data-rem]")){toast("Only today's tasks can be ticked. Ask Mom or Dad to fix other days.");return}
+ if(kid()&&!isTodayK(key(cur))&&e.target.closest("[data-o],[data-t],[data-rem]")){toast(T("Only today's tasks can be ticked. Ask Mom or Dad to fix other days."));return}
  const k=key(cur),ob=e.target.closest("[data-o]"),b=e.target.closest("[data-t]"),rm=e.target.closest("[data-rem]");
  if(rm){dispatch("claim",{day:k,task:rm.dataset.rem,on:false});toast("Thanks for telling the truth.");return}
  const t=S.tasks.find(x=>x.id==(ob?ob.dataset.o:b&&b.dataset.t));if(!t)return;
@@ -261,21 +270,21 @@ $("tasks").onclick=e=>{if(e.target.closest("[data-lab]")){document.querySelector
   else{dispatch("confirm",{day:k,task:t.id,yes:true});toast("Nobody had to remind you. That's being responsible.")}
   return}
  const done=(S.done[k]||[]).includes(t.id),pend=(S.pending[k]||[]).includes(t.id);
- if(kid()){if(done){toast("Mom or Dad already said yes to this one.");return}
+ if(kid()){if(done){toast(T("Mom or Dad already said yes to this one."));return}
   if(!pend)toast("You did it! Now tell us how.");dispatch("tick",{day:k,task:t.id,on:!pend});return}
  const on=!done;if(!on&&S.pts<(t.kind=="star"?+t.pts:0)+(mine?OWN:0))return used();
  if(on)toast(PRAISE[Math.floor(Math.random()*PRAISE.length)]);
  dispatch("tick",{day:k,task:t.id,on})};
 $("usedCalm").onclick=()=>{toast("You calmed yourself down. That's a big-kid skill.");dispatch("calm")};
 $("rewards").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=S.rewards.find(x=>x.id==b.dataset.r);if(!r||S.pts<r.c)return;
- if(kid()){dispatch("ask_reward",{reward:r.id});toast("Asked! Mom or Dad will say yes or not yet.")}else{dispatch("buy",{reward:r.id});toast("Enjoy: "+r.t)}};
+ if(kid()){dispatch("ask_reward",{reward:r.id});toast(T("Asked! Mom or Dad will say yes or not yet."))}else{dispatch("buy",{reward:r.id});toast("Enjoy: "+r.t)}};
 $("approvals").onclick=e=>{if(kid())return;
  if(e.target.closest("[data-all]")){const all=Object.entries(S.pending).flatMap(([day,ids])=>ids.map(task=>({day,task,yes:true,own:(S.ownAsk[day]||[]).includes(task)})));all.forEach(x=>dispatch("approve",x));toast("All approved");return}
  const ap=e.target.closest("[data-ap]");if(ap){const d=ap.dataset;
   if(d.why){asking=d.day+"|"+d.ap;typed="";render();return}
   if(d.backRow){asking="";render();return}
   const note=d.note||(d.send?typed.trim():"");asking="";typed="";
-  dispatch("approve",{day:d.day,task:d.ap,yes:!!d.yes,own:!!d.self,note});if(!d.yes)toast("Sent back to him");return}const o=e.target.closest("[data-own]");if(o){dispatch("confirm",{day:o.dataset.day,task:o.dataset.own,yes:!!o.dataset.yes});return}
+  dispatch("approve",{day:d.day,task:d.ap,yes:!!d.yes,own:!!d.self,note});if(!d.yes)toast(T("Sent back to him"));return}const o=e.target.closest("[data-own]");if(o){dispatch("confirm",{day:o.dataset.day,task:o.dataset.own,yes:!!o.dataset.yes});return}
 
  const tr=e.target.closest("[data-treat]");if(tr){dispatch("treated",{week:tr.dataset.treat});return}
  const tk=e.target.closest("[data-talked]");if(tk){dispatch("heard",{note:tk.dataset.talked});return}
@@ -284,15 +293,15 @@ $("approvals").onclick=e=>{if(kid())return;
  const q=e.target.closest("[data-ask]");if(q){asking="req|"+q.dataset.ask;typed="";render();return}
  if(e.target.closest("[data-back-row]")){asking="";render();return}
  const b=e.target.closest("[data-ok],[data-no]");if(!b)return;const note=b.dataset.note||(b.dataset.send?typed.trim():"");asking="";typed="";
- dispatch("decide",{req:b.dataset.ok||b.dataset.no,ok:!!b.dataset.ok,note});toast(b.dataset.ok?"Approved":"Sent back to him")};
+ dispatch("decide",{req:b.dataset.ok||b.dataset.no,ok:!!b.dataset.ok,note});toast(b.dataset.ok?"Approved":T("Sent back to him"))};
 $("approvals").addEventListener("input",e=>{if(e.target.id=="whyIn")typed=e.target.value});
 $("goals").addEventListener("change",e=>{if(e.target.id=="dreamSel"){dispatch("goal",{dream:e.target.value});if(e.target.value)toast("Great choice. Every star brings it closer.")}});
 $("pending").onclick=e=>{const b=e.target.closest("[data-cancel]");if(b)dispatch("cancel_req",{req:b.dataset.cancel})};
 const amt=id=>Math.max(0,Math.floor(+$(id).value||0));
 $("toSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.pts);if(a)dispatch("jar",{to:"save",a})};
-$("fromSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.save);if(!a)return;if(kid()){dispatch("ask_withdraw",{a});toast("Asked Mom or Dad")}else dispatch("withdraw",{a})};
+$("fromSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.save);if(!a)return;if(kid()){dispatch("ask_withdraw",{a});toast(T("Asked Mom or Dad"))}else dispatch("withdraw",{a})};
 $("toGive").onclick=()=>{const a=Math.min(amt("giveAmt"),S.pts);if(a)dispatch("jar",{to:"give",a})};
-$("useGive").onclick=()=>{if(S.give<100)return;if(kid()){toast("Choose the good deed with Mom or Dad. They will mark it.");return}dispatch("use_give");toast("Plan your good deed together!")};
+$("useGive").onclick=()=>{if(S.give<100)return;if(kid()){toast(T("Choose the good deed with Mom or Dad. They will mark it."));return}dispatch("use_give");toast("Plan your good deed together!")};
 $("saveRef").onclick=()=>{const o={};["r1","r2","r3","r4"].forEach((id,i)=>o["a"+i]=$(id).value);
  if(!Object.values(o).some(x=>x.trim())){toast("Write at least one answer");return}
  toast("Saved. Thanks for talking together.");dispatch("refl",{week:weekKey(new Date()),o})};
@@ -301,7 +310,7 @@ $("saveGoal").onclick=()=>{toast("Goal saved");dispatch("goal",goalNow($("goalDo
 $("goalDone").onchange=()=>{const done=$("goalDone").checked;if(done)toast("You did what you planned. Be proud.");dispatch("goal",goalNow(done))};
 $("saveHard").onclick=()=>{toast("Saved. One step at a time.");dispatch("hard",{what:$("hWhat").value,until:$("hUntil").value,focus:$("hFocus").value})};
 const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value}))};
-pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");
+pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");pIn("pWho","who");$("pGrown").addEventListener("change",e=>{const v=cleanGrown(e.target.value);e.target.value=v||"Mom and Dad";dispatch("config",{grown:v})});
 const busy=()=>lab.busy()||stories.busy()||world.busy();
 cheer.init({el:$("cheer"),state:()=>S,kid,toast,busy,save:p=>dispatch("math",p)});
 $("notes").onclick=e=>{const b=e.target.closest("[data-env]");if(b)cheer.openNext(!!b.dataset.env)};document.addEventListener("click",()=>setTimeout(cheer.check,600)); // after a game or a story ends
@@ -309,7 +318,7 @@ const micOff=mic($("nMic"),$("nText"),$("nMicHelp"));document.querySelector("nav
 // praise or a plain message: what he sees is different, so the form says which one it is
 const NOTE={praise:["Write exactly what he did and why it mattered. He gets an envelope with confetti, and it stays on his proud wall. Keep stars at 0 for kindness and helping.","I noticed you kept trying the math problem after getting it wrong twice. That's how brains get stronger.","Send praise 🌟"],
  msg:["For everyday things: a plan, a reminder, a question. It opens calmly, without confetti or stars, and he can answer. If something is wrong, talk with him in person instead.","Grandma is coming at 5. Please put your bag away before then.","Send message 💬"]};let kind="praise";
-const setKind=k=>{kind=k;document.querySelectorAll("#nKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==k));$("nHelp").textContent=NOTE[k][0];$("nText").placeholder=NOTE[k][1];$("sendNote").textContent=NOTE[k][2];$("nStars").hidden=k=="msg"};
+const setKind=k=>{kind=k;document.querySelectorAll("#nKind button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==k));$("nHelp").textContent=T(NOTE[k][0]);$("nText").placeholder=T(NOTE[k][1]);$("sendNote").textContent=NOTE[k][2];$("nStars").hidden=k=="msg"};
 $("nKind").onclick=e=>{const b=e.target.closest("[data-k]");if(b)setKind(b.dataset.k)};setKind(kind);
 $("sendNote").onclick=()=>{micOff();const t=$("nText").value.trim(),msg=kind=="msg";if(!t){toast(msg?"Write your message first":"Write what you noticed first");return}const p=msg?0:Math.max(0,Math.floor(+$("nPts").value||0));
  $("nText").value="";$("nPts").value=0;toast(msg?"Message sent":p?`Praise sent with +${p} ★`:"Praise sent");dispatch("note",msg?{t,k:"msg"}:{t,p})};
@@ -318,11 +327,11 @@ $("sentNotes").onclick=e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.more){const less=b.dataset.more=="0";sentMore=less?SENT:sentMore+10;rmNote="";render();if(less)$("sentNotes").scrollIntoView({block:"start"});return}
  if(b.dataset.rmask!==undefined){rmNote=b.dataset.rmask;render();return}
  const today=key(new Date()),ns=S.notes.filter(n=>n.id&&!n.gone&&(rmNote=="today"?key(new Date(n.ts))==today:n.id==rmNote)),sum=ns.reduce((a,n)=>a+(n.p||0),0),stars=b.dataset.rm=="1";
- if(stars&&S.pts<sum){toast(`He has only ${S.pts} ★ left. Remove the note and let him keep the stars.`);return}
+ if(stars&&S.pts<sum){toast(T`He has only ${S.pts} ★ left. Remove the note and let him keep the stars.`);return}
  rmNote="";if(!ns.length)return render();
  toast(ns.length>1?`${ns.length} notes removed`:"Note removed");dispatch("unnote",{ids:ns.map(n=>n.id),stars})};
 $("payInt").onclick=()=>dispatch("interest",{week:weekKey(new Date())});
-$("grads").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;toast("Graduated! This habit is now part of who he is.");dispatch("graduate",{task:b.dataset.g})};
+$("grads").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;toast(T("Graduated! This habit is now part of who he is."));dispatch("graduate",{task:b.dataset.g})};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const onEd=e=>{const el=e.target,row=el.closest("[data-id],[data-rid]");if(!row||!el.dataset.f)return;
  const f=row.dataset.id?"tasks":"rewards",all=copy(S[f]),o=all.find(x=>x.id==(row.dataset.id||row.dataset.rid));if(!o)return;
@@ -373,23 +382,30 @@ const nice=e=>{const m=(e&&e.message)||"";return /invalid login/i.test(m)?"Email
 const tryDo=(fn,show=aErr)=>async e=>{e&&e.preventDefault&&e.preventDefault();show("");try{await fn(e)}catch(x){show(nice(x))}};
 let recovering=false;
 const linkErr=new URLSearchParams(location.hash.slice(1)).get("error_description");
-const WHY={removed:"This device was disconnected. Ask Mom or Dad for a new code.",lost:"This device needs a new code. Ask Mom or Dad. Your stars are safe."};
+const WHY={removed:"This device was disconnected. Ask a parent for a new code.",lost:"This device needs a new code. Ask a parent. Your stars are safe."};
 const pick=who=>{$("passForm").hidden=true;$("who").hidden=!!who;$("authForm").hidden=who!="parent";$("codeForm").hidden=who!="child";aErr("")};
 $("iParent").onclick=()=>pick("parent");$("iChild").onclick=()=>pick("child");
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>pick());
 $("authForm").onsubmit=tryDo(()=>store.signIn($("aEmail").value.trim(),$("aPass").value));
-$("aUp").onclick=tryDo(async()=>{if(!$("authForm").reportValidity())return;if(!await store.signUp($("aEmail").value.trim(),$("aPass").value))aErr("Check your email to confirm, then sign in.")});
+$("aUp").onclick=tryDo(async()=>{if(!$("authForm").reportValidity())return;if(!$("aAgree").checked){aErr("Read the privacy page first, then tick the box above.");return}if(!await store.signUp($("aEmail").value.trim(),$("aPass").value))aErr("Check your email to confirm, then sign in.")});
 $("aReset").onclick=tryDo(async()=>{const em=$("aEmail").value.trim();if(!em){aErr("Type your email first.");return}await store.reset(em);aErr("Check your email for a reset link.")});
 $("passForm").onsubmit=tryDo(async()=>{await store.newPassword($("aNew").value);$("aNew").value="";recovering=false;$("auth").hidden=role!="none";toast("New password saved. Use it in the app too.")});
 $("codeForm").onsubmit=tryDo(async()=>{const c=$("aCode").value.replace(/\D/g,"");if(c.length!=6){aErr("Type the 6 numbers.");return}const b=$("codeForm").querySelector("[type=submit]"),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="Connecting…";joined=true;try{await store.pair(c);$("aCode").value=""}finally{b.disabled=false;b.textContent=t}});
 $("signOut").onclick=()=>store.signOut();
+// deleting is forever, so it asks for the name, not only for a tap
+const dErr=m=>{$("delErr").hidden=!m;$("delErr").textContent=m||""};
+const busyBtn=(id,fn)=>$(id).onclick=tryDo(async()=>{const b=$(id);if(b.disabled)return;b.disabled=true;try{await fn()}finally{b.disabled=false}},dErr);
+busyBtn("delKidGo",async()=>{const n=S.name||"";if(!childId||$("delKidIn").value.trim().toLowerCase()!=n.trim().toLowerCase()||!n){dErr(`Type the name exactly: ${n}`);return}
+ await store.deleteChild(childId);$("delKidIn").value="";$("danger").open=false;toast(n+" and everything saved was deleted")});
+busyBtn("delAccGo",async()=>{if($("delAccIn").value.trim()!="DELETE"){dErr("Type DELETE in capital letters.");return}
+ const all=await store.deleteAccount();$("delAccIn").value="";$("danger").open=false;pick("parent");aErr(all?"Your account and everything in it was deleted.":"All children and everything saved about them was deleted. Your email sign-in could not be deleted yet. Ask the person who gave you this app to remove it.")});
 
 const say=m=>toast(m);
-$("addKid").onsubmit=tryDo(async()=>{const n=$("kName").value.trim();if(!n)return;await store.addChild(n,$("kFace").value,+$("kAge").value||7);$("kName").value="";say("Added "+n)},say);
+$("addKid").onsubmit=tryDo(async()=>{const n=$("kName").value.trim();if(!n)return;await store.addChild(n,$("kFace").value,+$("kAge").value||7,setup.first());learn(S);$("kName").value="";say("Added "+n);if(S.setup===0)$("setup").scrollIntoView({block:"start"})},say);
 $("kidList").onclick=tryDo(async e=>{const sw=e.target.closest("[data-kid]"),code=e.target.closest("[data-code]"),rm=e.target.closest("[data-dev]");
  if(sw)await store.selectChild(sw.dataset.kid);
  if(code){const c=await store.createCode(code.dataset.code);$("codeOut").hidden=false;$("codeOut").innerHTML=`On the child's device, tap <b>I'm a child</b> and type<div class="mq">${esc(c)}</div>Works once, for 10 minutes.`}
- if(rm){if(rm.dataset.sure){await store.removeDevice(rm.dataset.dev);await renderKids();say("Device disconnected. His stars and notes are safe.")}else{rm.dataset.sure=1;rm.textContent="Tap again to disconnect"}}},say);
+ if(rm){if(rm.dataset.sure){await store.removeDevice(rm.dataset.dev);await renderKids();say(T("Device disconnected. His stars and notes are safe."))}else{rm.dataset.sure=1;rm.textContent="Tap again to disconnect"}}},say);
 let devs=[];
 async function renderKids(){if(role!="parent")return;try{devs=await store.devices()}catch(e){devs=[]}drawKids()}
 const dayWord=k=>{const now=new Date();return k==key(now)?"today":k==key(addD(now,-1))?"yesterday":new Date(k+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric",...(k.slice(0,4)!=now.getFullYear()?{year:"numeric"}:{})})};
@@ -413,10 +429,11 @@ function onSession(x){const was=role;
  if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
  document.body.dataset.role=role;document.body.classList.toggle("nokid",role=="parent"&&!childId);
  $("acct").textContent=role=="local"?"This device only: sync is not set up.":role=="parent"?"Signed in as "+x.email+".":"";
- $("signOut").hidden=role!="parent";
+ $("signOut").hidden=$("danger").hidden=role!="parent";
  if(role=="parent"){if(was!="parent")$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
 lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p),focus:id=>dispatch("focus",{id,day:key(new Date())})});
+setup.init({el:$("setup"),state:()=>S,save:p=>{dispatch("config",p);learn(S);$("codeOut").hidden=false;$("codeOut").innerHTML=`<b>${esc(S.name)}'s plan is ready.</b> Next: tap <b>Get code</b> and type it on ${esc(S.name)}'s device. No device yet? You can use the app on yours.`;$("family").scrollIntoView({block:"start"})}});
 stories.init({el:$("stories"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 world.init({el:$("worldBox"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render();hello()};
@@ -426,15 +443,15 @@ store.start({
  onSession,
  onRecovery(){recovering=true;$("auth").hidden=false;["who","authForm","codeForm"].forEach(x=>$(x).hidden=true);aErr("");$("passForm").hidden=false},
  onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,quiz:S.stump.filter(x=>x.reply!=null).length,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0),won:weekStars(S,new Date())>=S.weekGoal,back:S.notes.filter(n=>n.r!=null).length,read:S.notes.filter(n=>n.seen).length,dev:JSON.stringify(S.devices)});
-  const was=snap();events=list;S=build(events);const is=snap();
+  const was=snap();events=list;S=learn(build(events));const is=snap();
   if(role=="child"&&was.had){const a=S.answers[0];
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
    else if(is.ans>was.ans)toast(a.ok?"Yes! "+a.t:"An answer about your reward is on Today.");
-   else if(is.quiz>was.quiz)toast("✍️ Mom or Dad answered your math question. Look in the Math lab.");
-   else if(is.note>was.note){toast((S.notes[0].m?"✉️ Mom or Dad sent you a message.":"💌 Someone noticed something good about you!")+(busy()?" Finish this first.":"")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
+   else if(is.quiz>was.quiz)toast(T("✍️ Mom or Dad answered your math question. Look in the Math lab."));
+   else if(is.note>was.note){toast((S.notes[0].m?T("✉️ Mom or Dad sent you a message."):"💌 Someone noticed something good about you!")+(busy()?" Finish this first.":"")+(is.won&&!was.won?" 🏆 Weekly goal reached!":""))}
    else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
-   else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
-  if(role=="parent"&&was.had){if(is.back>was.back)toast("He answered your note. Look under Notes you sent.");else if(is.read>was.read)toast("He opened your note!")}
+   else if(is.yes>was.yes)toast(T("🎉 Mom or Dad said yes! You have ")+S.pts+" ★.")}
+  if(role=="parent"&&was.had){if(is.back>was.back)toast(T("He answered your note. Look under Notes you sent."));else if(is.read>was.read)toast(T("He opened your note!"))}
   if(role=="parent"&&is.dev!=was.dev)renderKids(); // a device just connected or was used
   gate();render();setTimeout(hello,0)},
  onStatus(m){$("saveState").textContent=m}

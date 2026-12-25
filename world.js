@@ -1,4 +1,5 @@
 // My World: general knowledge. Two old facts to remember, then one new topic a day, a card for each, and a report for parents.
+import {T} from "./words.js";
 import {TOPICS,TOPIC,AREA,choices} from "./topics.js";
 import {key,recall,learnedOn,isGold,GOLD,GAP} from "./logic.js";
 let api,M=null;
@@ -43,7 +44,7 @@ const facts=t=>`<div class="page">${t.f.map((x,i)=>`<p><i aria-hidden="true">${i
 const area=t=>`${AREA[t.a][0]} ${AREA[t.a][1]}`;
 const title=t=>`<div class="cover" aria-hidden="true">${t.pic}</div><h2>${esc(t.t)}</h2><p class="note">${area(t)}</p>`;
 const wow=t=>`<div class="fb wow"><b>🤯 Wow!</b> ${esc(t.wow)}</div>`;
-const talk=t=>`<div class="fb y"><b>Talk about it with Mom or Dad:</b><br>${esc(t.ask)}</div>`;
+const talk=t=>T`<div class="fb y"><b>Talk about it with Mom or Dad:</b><br>${esc(t.ask)}</div>`;
 const dots=w=>`<span class="mem" aria-hidden="true">${GAP.map((_,i)=>`<i class="${i<w.step?"on":""}"></i>`).join("")}</span>`;
 const big=(t,gold)=>`<div class="newcard${gold?" gold":""}"><span class="e" aria-hidden="true">${t.e}</span><b>${esc(t.t)}</b><span>${gold?"⭐ Gold card":area(t)}</span></div>`;
 const answers=(x,o,told)=>`<p class="ask">${esc(x[0])}</p><div class="opts col">${o.map(n=>`<button type="button" data-a="opt:${n}" class="${told&&n==0?"right":""}" ${told||M.no.includes(n)?"disabled":""}>${esc(x[1+n])}</button>`).join("")}</div>`;
@@ -69,7 +70,7 @@ const nice=k=>new Date(k+"T12:00").toLocaleDateString(undefined,{weekday:"long",
 const card=(t,extra="")=>`<button type="button" class="game" data-a="open:${t.id}"><span class="ico" aria-hidden="true">${t.e}</span><span><b>${esc(t.t)}</b><small>${area(t)}${extra}</small></span></button>`;
 const tile=(S,t)=>{const w=S.world[t.id];return w?`<button type="button" class="tile${isGold(w)?" gold":""}" data-a="open:${t.id}" aria-label="${esc(t.t)}, ${isGold(w)?"gold card":`remembered ${w.step} of ${GOLD} times`}"><span class="e" aria-hidden="true">${t.e}</span><span class="t">${esc(t.t)}</span>${dots(w)}</button>`:`<div class="tile no" role="img" aria-label="Not found yet">?</div>`};
 function home(){const S=api.state(),n=Object.keys(S.world).length;let h=api.kid()?"":report(S,n);
- if(api.tryOnly())return h+`<h3>Look inside the topics</h3><p class="note">Try any topic. Nothing is saved.</p>`+Object.entries(AREA).map(([a,[e,name]])=>`<h3 style="margin-top:16px">${e} ${name}</h3><div class="games">${TOPICS.filter(t=>t.a==a).map(t=>card(t,S.world[t.id]?" · he learned it":"")).join("")}</div>`).join("");
+ if(api.tryOnly())return h+`<h3>Look inside the topics</h3><p class="note">Try any topic. Nothing is saved.</p>`+Object.entries(AREA).map(([a,[e,name]])=>`<h3 style="margin-top:16px">${e} ${name}</h3><div class="games">${TOPICS.filter(t=>t.a==a).map(t=>card(t,S.world[t.id]?T(" · he learned it"):"")).join("")}</div>`).join("");
  h+=`<h2>🌍 My World</h2>`;const was=learnedOn(S,today()),pick=choices(S.world),old=recall(S,today()).length;
  if(!pick.length){const all=TOPICS.every(t=>isGold(S.world[t.id]));
   h+=`<div class="fb y"><b>You learned all ${TOPICS.length} topics!</b> ${all?"And every card is gold. Wow.":old?"Now see what you remember.":"Nothing to remember today. Come back another day."}</div>${old?`<p>${btn("keep",`Do you remember? ${old} question${old>1?"s":""}`,"go")}</p>`:""}`}
@@ -78,16 +79,16 @@ function home(){const S=api.state(),n=Object.keys(S.world).length;let h=api.kid(
  const g=TOPICS.filter(t=>isGold(S.world[t.id])).length;
  return h+`<h3 style="margin-top:24px">My cards: ${n} of ${TOPICS.length}${g?`, ${g} gold ⭐`:""}</h3><p class="note">You get a dot each time you remember a card on a later day. Three dots turn it gold.${n?" Tap a card to read it again.":""}</p>`
   +Object.entries(AREA).map(([a,[e,name]])=>`<b>${e} ${name}</b><div class="album">${TOPICS.filter(t=>t.a==a).map(t=>tile(S,t)).join("")}</div>`).join("")}
-function report(S,n){let h=`<h3>For parents: what he remembers</h3>`;
- if(!n)return `<div class="rep first">${h}<p class="note">Nothing yet. After his first topic you will see a question to ask him. A few days later you will also see what he still remembers.</p></div>`;
+function report(S,n){let h=T`<h3>For parents: what he remembers</h3>`;
+ if(!n)return T`<div class="rep first">${h}<p class="note">Nothing yet. After his first topic you will see a question to ask him. A few days later you will also see what he still remembers.</p></div>`;
  const mine=TOPICS.filter(t=>S.world[t.id]).sort((a,b)=>S.world[a.id].day<S.world[b.id].day?1:-1),W=t=>S.world[t.id],asked=mine.filter(t=>W(t).h.length),last=t=>W(t).h[W(t).h.length-1];
  const slip=asked.filter(t=>!last(t)),kept=asked.filter(last),gold=mine.filter(t=>isGold(W(t))).length;
- h+=`<p><b>${n} of ${TOPICS.length} topics learned${gold?`, ${gold} gold`:""}.</b> ${asked.length?"The bars show how often he remembered a fact on a later day.":`The first memory question comes ${GAP[0]} days after a topic.`}</p>`;
+ h+=`<p><b>${n} of ${TOPICS.length} topics learned${gold?`, ${gold} gold`:""}.</b> ${asked.length?T("The bars show how often he remembered a fact on a later day."):`The first memory question comes ${GAP[0]} days after a topic.`}</p>`;
  if(asked.length)h+=Object.entries(AREA).map(([a,[e,name]])=>{const r=asked.filter(t=>t.a==a).flatMap(t=>W(t).h),ok=r.reduce((x,y)=>x+y,0),pc=r.length?Math.round(ok/r.length*100):0;return `<div class="bar3 lr"><span>${e} ${name}</span><div class="bar"><i style="width:${pc}%;--c:${pc>=80?"var(--leaf)":pc>=50?"var(--sun)":"var(--coral)"}"></i></div><b>${r.length?`${ok} of ${r.length}`:"–"}</b></div>`}).join("");
- h+=`<div class="ok" style="margin-top:14px"><b>Ask him at dinner</b> (${esc(mine[0].t)}): ${esc(mine[0].ask)}</div>`;
+ h+=T`<div class="ok" style="margin-top:14px"><b>Ask him at dinner</b> (${esc(mine[0].t)}): ${esc(mine[0].ask)}</div>`;
  if(slip.length)h+=`<p style="margin-top:14px"><b>Slipped away for now.</b> The app will ask again. You can bring it up too:</p><ul>${slip.slice(0,4).map(t=>{const x=t.q[W(t).ask];return `<li>${t.e} ${esc(x[0])} <b>${esc(x[1])}</b></li>`}).join("")}</ul>`;
  if(kept.length)h+=`<p style="margin-top:14px"><b>Still remembers:</b> ${kept.slice(0,6).map(t=>`${t.e} ${esc(t.t)}`).join(", ")}${kept.length>6?`, and ${kept.length-6} more`:""}</p>`;
- h+=`<details class="how2"><summary>Every topic he learned</summary><ul>${mine.map(t=>`<li>${t.e} ${esc(t.t)}, ${new Date(W(t).day+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})}: ${W(t).right} of ${t.q.length} right on the first try, ${isGold(W(t))?"gold card":`remembered ${W(t).step} of ${GOLD} times`}</li>`).join("")}</ul></details>`;
+ h+=T`<details class="how2"><summary>Every topic he learned</summary><ul>${mine.map(t=>`<li>${t.e} ${esc(t.t)}, ${new Date(W(t).day+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})}: ${W(t).right} of ${t.q.length} right on the first try, ${isGold(W(t))?"gold card":`remembered ${W(t).step} of ${GOLD} times`}</li>`).join("")}</ul></details>`;
  return `<div class="rep first">${h}</div>`}
 function draw(){const h=M?`<div class="row labhead"><b>🌍 My World</b>${M.step=="ask"||M.step=="told"?`<span class="pips" role="img" aria-label="Question ${M.i+1} of ${M.t.q.length}">${M.t.q.map((_,i)=>`<i class="${i<M.i?"on":i==M.i?"now":""}"></i>`).join("")}</span>`:""}${M.step=="end"||M.step=="kept"?"":btn("home",M.step=="look"?"Back":"Stop","sm")}</div>`+view():home();
  const el=api.el;if(el._h===h)return;const open=!M&&el.querySelector("details")?.open;el._h=h;el.innerHTML=h;if(open&&el.querySelector("details"))el.querySelector("details").open=true}
