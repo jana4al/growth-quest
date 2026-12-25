@@ -72,26 +72,39 @@ function hill(){
  <path d="M0 240 C200 200 300 230 500 190 C700 150 800 180 1000 120 L1000 240Z" fill="#3f7be0"/>
  <path d="M0 240 C220 225 420 240 600 215 C780 190 880 210 1000 190 L1000 240Z" fill="#2557c2"/>
  <path d="M${pts.map(x=>x.join(" ")).join(" L")}" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round" fill="none"/>
- ${pts.map((x,i)=>`<g transform="translate(${x[0]} ${x[1]})"><line y1="0" y2="-34" stroke="#17203a" stroke-width="3"/><path d="M0 -34 L26 -27 L0 -20Z" fill="${i<=li?"#ff5a5f":"#fff"}"/><circle r="7" fill="${i<=li?"#ffc93c":"#fff"}" stroke="#17203a" stroke-width="2"/><text y="24" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="17" fill="#fff">${LEVELS[i][0]}</text></g>`).join("")}
+ ${pts.map((x,i)=>`<g transform="translate(${x[0]} ${x[1]})"><line y1="0" y2="-34" stroke="#17203a" stroke-width="3"/><path d="M0 -34 L26 -27 L0 -20Z" fill="${i<=li?"#ff5a5f":"#fff"}"/><circle r="7" fill="${i<=li?"#ffc93c":"#fff"}" stroke="#17203a" stroke-width="2"/><text class="lb${i==li||i==li+1?" cur":""}" y="${i==li+1&&i<n-1?-42:i==li?28:24}" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="17" fill="#fff">${LEVELS[i][0]}</text></g>`).join("")}
  <g transform="translate(${me[0]} ${me[1]-14})"><ellipse cy="14" rx="14" ry="4" fill="#17203a" opacity=".3"/><rect x="-9" y="-6" width="18" height="20" rx="7" fill="#ff7a2f"/><circle cy="-15" r="10" fill="#f5c9a0"/><path d="M-10 -18 Q0 -30 10 -18Z" fill="#17203a"/></g>`;
  $("lvlTxt").textContent=next?`${g} stars earned. ${next[1]-g} more to ${next[0]}. Spending stars never moves you back.`:"Top of the mountain. Now help someone else climb.";
 }
 
 const noteDay=(ts,now)=>{const d=new Date(ts),k=key(d);return (k==key(now)?"Today":k==key(addD(now,-1))?"Yesterday":d.toLocaleDateString(undefined,{weekday:"long"}))+", "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",hour12:true})};
 let shownDay=key(new Date());
+// the one thing to do now, big at the top of his page. The whole day stays below
+let nextId="",justDid="";const later=new Set();
+function drawNext(ts,now,isToday){const k=key(now),el=$("next"),has=(m,t)=>(m[k]||[]).includes(t.id),part=x=>x<"12:00"?0:x<"18:30"?1:2,hm=now.toTimeString().slice(0,5);nextId="";
+ const left=ts.filter(t=>!has(S.done,t)&&!has(S.pending,t)),redo=t=>(S.redo[k]||{})[t.id];el.hidden=role=="parent"||!isToday||!ts.length;if(el.hidden)return;
+ const did=ts.find(t=>t.id==justDid);let h;
+ if(did&&did.kind=="star"&&has(S.pending,did)&&!has(S.ownAsk,did)&&!has(S.told,did))
+  h=`<span class="k">✓ You did it!</span><h2>${esc(did.t)}</h2><p>How did you do it?</p><div class="row"><button type="button" class="did" data-o="${esc(did.id)}">By myself +${OWN} ★</button><button type="button" data-rem="${esc(did.id)}">I was reminded</button></div>`;
+ else if(!left.length)h=`<span class="k">🎉 Today</span><h2>You did everything!</h2><p>${ts.some(t=>has(S.pending,t))?T("Mom or Dad will say yes, then your stars arrive."):"All your stars are here. Enjoy your free time."}</p>`;
+ else{if(left.every(t=>later.has(k+t.id)))left.forEach(t=>later.delete(k+t.id));
+  const l=left.filter(t=>!later.has(k+t.id)),t=l.find(t=>redo(t)!==undefined)||l.find(t=>t.must&&t.time<=hm)||l.find(t=>part(t.time)>=part(hm))||l[0],r=redo(t);nextId=t.id;
+  h=`<span class="k">${r!==undefined?"↻ Try again":t.time>hm?"Next, at "+esc(fmt12(t.time)):part(t.time)<part(hm)?"Did you do this?":"Now"}</span><h2>${esc(t.t)}</h2>${t.sub?`<p>${esc(t.sub)}</p>`:""}${r?`<span class="again">${esc(r)}</span>`:""}<p><b>${t.kind=="star"?"+"+esc(t.pts)+" ★":""}${t.kind=="star"&&t.must?" · ":""}${t.must?"Must-do before screens":""}</b></p><div class="row">${isMission(t)?`<button type="button" class="did" data-lab="1">Open the Math lab →</button>`:`<button type="button" class="did" data-t="${esc(t.id)}">I did it ✓</button>`}${left.length>1?`<button type="button" data-later="${esc(t.id)}">Later</button>`:""}</div>`}
+ if(el._h!==h){el._h=h;el.innerHTML=h}}
 function render(){
  const today=key(new Date());if(today!=shownDay){if(key(cur)==shownDay)cur=new Date();shownDay=today}
  document.body.classList.toggle("kid",kid());
  const d=cur,k=key(d),dn=S.done[k]||[],ow2=S.own[k]||[],ts=dayTasks(S,d),now=new Date(),isToday=k==key(now);
- $("hi").textContent=S.name?S.name+"'s Growth Quest":"Growth Quest";
+ $("hi").innerHTML=S.name?esc(S.name)+`<span class="w">'s Growth Quest</span>`:"Growth Quest";
  $("sPts").textContent=S.pts;$("sGood").textContent=goodDays(S,now)+"/5";const [ow,od]=ownWeek();$("sLvl").textContent=LEVELS[level()][0];
  hill();
  const v=VOICES[Math.floor((now-now.getTimezoneOffset()*6e4)/864e5)%VOICES.length];
  $("coach").innerHTML=`<svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#fff"/><circle cx="17" cy="20" r="3" fill="#17203a"/><circle cx="31" cy="20" r="3" fill="#17203a"/><path d="M14 29 Q24 38 34 29" stroke="#17203a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>${esc(T(v[0]))} says</b><p>${esc(v[1])}</p></div>`;
  const wait=kid()?unread(S):[],seen=S.notes.filter(n=>!n.gone&&!wait.includes(n)),recent=seen.filter(n=>!n.m&&now-n.ts<7*864e5).slice(0,2),msgs=seen.filter(n=>n.m&&now-n.ts<2*864e5).slice(0,3),ans=S.answers.filter(x=>now-x.ts<2*864e5).slice(0,3);
- $("notes").hidden=!recent.length&&!msgs.length&&!ans.length&&!wait.length;
+ $("notes").hidden=!ans.length&&!wait.length;$("noticed").hidden=!recent.length&&!msgs.length;
  const env=(msg,icon,title,many)=>{const ws=wait.filter(n=>!!n.m==msg),c=ws.length,same=c&&ws.every(n=>n.by==ws[0].by);if(same)title=esc(cheer.headline(ws[0]));return c?`<button type="button" class="envCard${msg?" msg":""}" data-env="${msg?1:""}"><span aria-hidden="true">${icon}</span><span><b>${title}</b>${c>1?c+" "+many+" to open":"Tap to open"}</span></button>`:""};
- $("notes").innerHTML=env(true,"✉️",T("Mom or Dad sent you a message"),"messages")+env(false,"💌","Someone noticed something good about you!","notes")+(msgs.length?T`<b class="nh">💬 Messages from Mom &amp; Dad</b>`+msgs.map(n=>`<article class="noteCard msg"><p>${esc(n.t)}</p><div class="nf"><small>${n.by?`<b>${esc(n.by)}</b> · `:""}${noteDay(n.ts,now)}</small>${n.r!=null?`<small>You: ${replies(n)[n.r].join(" ")}</small>`:""}</div></article>`).join(""):"")+(ans.length?`<div class="ansBox">`+`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join("")+`</div>`:"")+(recent.length?T`<b class="nh">🌟 Mom &amp; Dad noticed</b>`+recent.map((n,i)=>`<article class="noteCard w${i%4}"><p>${esc(n.t)}</p><div class="nf"><small>${n.by?`<b>${esc(n.by)}</b> · `:""}${noteDay(n.ts,now)}</small>${n.p?`<span class="gift">+${esc(n.p)} ★</span>`:""}</div></article>`).join(""):"");
+ $("notes").innerHTML=env(true,"✉️",T("Mom or Dad sent you a message"),"messages")+env(false,"💌","Someone noticed something good about you!","notes")+(ans.length?`<div class="ansBox">`+`<b>Answers for you</b>`+ans.map(x=>`<p>${x.ok?"✓ Yes":"Not yet"}: ${esc(x.t)}${x.note?`. ${esc(x.note)}`:""}${!x.ok&&x.type=="reward"?" Your stars are back.":""}</p>`).join("")+`</div>`:"");
+ $("noticed").innerHTML=(msgs.length?T`<b class="nh">💬 Messages from Mom &amp; Dad</b>`+msgs.map(n=>`<article class="noteCard msg"><p>${esc(n.t)}</p><div class="nf"><small>${n.by?`<b>${esc(n.by)}</b> · `:""}${noteDay(n.ts,now)}</small>${n.r!=null?`<small>You: ${replies(n)[n.r].join(" ")}</small>`:""}</div></article>`).join(""):"")+(recent.length?T`<b class="nh">🌟 Mom &amp; Dad noticed</b>`+recent.map((n,i)=>`<article class="noteCard w${i%4}"><p>${esc(n.t)}</p><div class="nf"><small>${n.by?`<b>${esc(n.by)}</b> · `:""}${noteDay(n.ts,now)}</small>${n.p?`<span class="gift">+${esc(n.p)} ★</span>`:""}</div></article>`).join(""):"");
  // point goals: this week and one dream reward
  const got=weekStars(S,now),goal=Math.max(1,+S.weekGoal||50),dr=S.rewards.find(r=>r.id==S.dream);
  // pace = average of the last two full weeks that had stars, otherwise the weekly goal
@@ -104,8 +117,9 @@ function render(){
  if($("goals")._h!==gh){$("goals")._h=gh;$("goals").innerHTML=gh}
  const md=S.mood[k];
  $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" aria-pressed="${md==m[0]}"><i aria-hidden="true">${m[3]}</i>${m[1]}</button>`).join("");
- $("moodNote").textContent=md=="angry"?T("It is OK to feel angry. It is not OK to hurt anyone. Try the calm steps below, then tell Mom or Dad what happened."):md=="low"||md=="upset"?T("Thanks for telling. Try the calm steps below, then talk with Mom or Dad."):"All feelings are OK. Naming them helps you handle them.";
+ $("moodNote").hidden=!md;$("moodNote").textContent=md=="angry"?T("It is OK to feel angry. It is not OK to hurt anyone. Try the calm steps below, then tell Mom or Dad what happened."):md=="low"||md=="upset"?T("Thanks for telling. Try the calm steps below, then talk with Mom or Dad."):"All feelings are OK. Naming them helps you handle them.";
  const [mdn,mall]=mustDone(S,d),open=mdn>=mall,mwait=mustDone(S,d,S.pending)[0],big=d.getDay()==+S.scrDay,mins=big?S.scrW:S.scrS;
+ drawNext(ts,now,isToday);
  $("screens").className="screens"+(open?" open":"");
  $("screens").innerHTML=open?`<b>${big?"Screen day: "+esc(mins)+" min unlocked":"Up to "+esc(mins)+" min if needed"}</b><span>Must-dos finished. Enjoy, and screens off by ${esc(fmt12(minus60(S.bed)))}.</span>`:mdn+mwait>=mall?`<b>${mall==1?"Must-do":"Must-dos"} done ✓</b><span>Waiting for ${kid()?T("Mom or Dad"):"you"} to say yes. Then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`:`<b>Screens: ${mdn+mwait} of ${mall} must-dos done</b><span>First the must-dos, then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`;
  $("dayTitle").textContent=isToday?"Today":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
@@ -128,7 +142,7 @@ function render(){
   else if(ok){under=`<span class="state ok">✓ Done${mine?", all by yourself! +"+OWN+" ★":""}</span>`;
    if(st&&!kid())under+=`<span class="how">${pick("data-o",mine,mine?"✓ On my own +"+OWN:T("Did it on his own? +")+OWN)}</span>`}
   else if(redo)under=`<span class="again"><b>Not yet. Try again.</b>${note?`<br>${esc(note)}`:""}<br><small>Tick it when you have. Not sure why? Ask calmly.</small></span>`;
-  return head+`<li class="task${ok?" done":pend?" wait":redo?" redo":""}" style="--c:${a[1]}"><time>${esc(fmt12(t.time).slice(0,-3))}<small>${fmt12(t.time).slice(-2)}</small></time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${ok||pend?"✓":redo?"↻":""}</button><div><div class="tx">${esc(t.t)}</div>${t.sub?`<div class="tag">${esc(t.sub)}</div>`:""}${t.must?'<span class="must">must-do</span>':""}${isToday&&!on&&/^math mission/i.test(t.t)?'<button class="own" data-lab="1">Open the Math lab →</button>':""}${under}</div><span class="pt star">${st?"+"+esc(t.pts)+" ★":""}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
+  return head+`<li class="task${t.id==nextId?" now":""}${ok?" done":pend?" wait":redo?" redo":""}" style="--c:${a[1]}"><time>${esc(fmt12(t.time).slice(0,-3))}<small>${fmt12(t.time).slice(-2)}</small></time><button class="tick" data-t="${esc(t.id)}" aria-pressed="${on}" aria-disabled="${kid()&&!isToday}" aria-label="Done: ${esc(t.t)}">${ok||pend?"✓":redo?"↻":""}</button><div><div class="tx">${esc(t.t)}${t.must?' <span class="must">must-do</span>':""}</div>${t.sub?`<div class="tag">${esc(t.sub)}</div>`:""}${isToday&&!on&&/^math mission/i.test(t.t)?'<button class="own" data-lab="1">Open the Math lab →</button>':""}${under}</div><span class="pt star">${st?"+"+esc(t.pts)+" ★":""}</span></li>`}).join("")||`<li class="note">No tasks for this day. Add some in Parent settings.</li>`;
  // jars
  $("jSpend").textContent=S.pts;$("jSave").textContent=S.save;$("jGive").textContent=S.give;$("useGive").disabled=S.give<100;
  $("pending").innerHTML=S.req.length?T`<h2>Waiting for Mom or Dad</h2>`+S.req.map(q=>`<div class="req"><span>${esc(q.t)}${q.type=="reward"?" · "+esc(q.c)+" ★ held":""}</span>${q.type=="reward"?`<button class="sm" data-cancel="${esc(q.id)}">Cancel</button>`:""}</div>`).join(""):"";
@@ -182,13 +196,13 @@ function render(){
  draft("hWhat",S.hard.what);draft("hUntil",S.hard.until);draft("hFocus",S.hard.focus);
  // parent
  drawMe();fill("pName",S.name);fill("pAge",S.age);fill("pBed",S.bed);fill("pWake",S.wake);fill("pScrS",S.scrS);fill("pScrW",S.scrW);fill("pScrD",S.scrDay);fill("pGoal",S.weekGoal);fill("pTreat",S.treat);fill("pWho",["she","they"].includes(S.who)?S.who:"he");fill("pGrown",S.grown||"Mom and Dad");
- const asks=role=="parent"&&!!childId&&S.setup===0;document.body.classList.toggle("setup",asks);setup.render(asks,childId);$("delName").textContent=S.name||"this child";
+ const asks=role=="parent"&&!!childId&&S.setup===0;if(asks&&!document.body.classList.contains("setup"))$("family").open=true;document.body.classList.toggle("setup",asks);setup.render(asks,childId);$("delName").textContent=S.name||"this child";
  const [lo,hi]=sleepNeed(+S.age||9),h=sleepHrs();
  $("sleepChk").innerHTML=`<div class="${h<lo?"warn":"ok"}">${h.toFixed(1)} hours of sleep. Recommended at age ${esc(S.age)}: ${lo}–${hi} hours.${h<lo?" Try an earlier lights out.":""}</div>`;
  $("intNote").textContent=S.intWeek==wkk?"Interest already paid this week.":`This week's interest: ${Math.ceil(S.save*.1)} stars.`;
- $("payInt").disabled=S.intWeek==wkk||S.save<1;
+ $("intBox").hidden=S.intWeek==wkk||S.save<1;
  const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star"&&ready(S,t)).map(t=>[t,rate(S,t)]);drawOff();
- $("grads").innerHTML=ready6.map(([t,[a,b]])=>T`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last ${rateWeeks(t)} weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
+ $("gradBox").hidden=!ready6.length;$("grads").innerHTML=ready6.map(([t,[a,b]])=>T`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last ${rateWeeks(t)} weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("");
  $("wall").innerHTML=cheer.wall(S,kid());$("wall").hidden=!$("wall").innerHTML;
  lab.render();stories.render();world.render();cheer.check();
  edit();
@@ -254,14 +268,21 @@ const IDEAS=[
  ["Notice his feelings","If he picks low or upset, listen first: \"That sounds hard. Tell me more.\" Problem-solve only afterwards."]];
 drawWhy.ideas=()=>{$("ideas").innerHTML=IDEAS.map(i=>`<div><h3>${T(i[0])}</h3><p>${T(i[1])}</p></div>`).join("")};
 
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==b.dataset.v));edit()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x==b));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==b.dataset.v));edit();scrollTo(0,0)});
+// Parent settings has two pages: what is needed every day, and what is set once
+function tab(t,open){$("parentBody").dataset.tab=t;document.querySelectorAll("#pTabs button").forEach(b=>{const on=b.dataset.tab==t;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});if(open)$(open).open=true}
+$("pTabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.tab)};tab("daily");
 $("prevD").onclick=()=>{cur=addD(cur,-1);render()};$("nextD").onclick=()=>{cur=addD(cur,1);render()};$("todayD").onclick=()=>{cur=new Date();render()};
 $("moods").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const k=key(cur);dispatch("mood",{day:k,v:S.mood[k]==b.dataset.m?"":b.dataset.m})};
 $("approvals").addEventListener("input",e=>{const f=e.target.closest("[data-quiz]");if(f)quizTyped[f.dataset.quiz]=e.target.value});
 $("approvals").addEventListener("submit",e=>{const f=e.target.closest("[data-quiz]");if(!f)return;e.preventDefault();const id=f.dataset.quiz,v=String(quizTyped[id]||"").trim(),x=S.stump.find(z=>z.id==id);if(!x)return;
  if(!/^\d{1,5}$/.test(v)){toast("Write your answer as a number.");return}
  delete quizTyped[id];document.activeElement?.blur?.();dispatch("stump_reply",{id,v:+v});toast(+v==x.a?T("Same answer as his! He will see it."):T`He says ${x.a}. Ask him to show you how.`)});
-$("tasks").onclick=e=>{if(e.target.closest("[data-lab]")){document.querySelector("nav [data-v=practice]").click();scrollTo(0,0);return}
+let justOpen=0; // the card changes under his finger: a double tap must not answer the next question
+$("next").onclick=e=>{const b=e.target.closest("button");if(!b||justOpen)return;justOpen=1;setTimeout(()=>justOpen=0,450);
+ if(b.dataset.later){later.add(key(cur)+b.dataset.later);render();return}
+ if(b.dataset.t)justDid=b.dataset.t;tapTask(e)};
+const tapTask=$("tasks").onclick=e=>{if(e.target.closest("[data-lab]")){document.querySelector("nav [data-v=practice]").click();scrollTo(0,0);return}
  if(kid()&&!isTodayK(key(cur))&&e.target.closest("[data-o],[data-t],[data-rem]")){toast(T("Only today's tasks can be ticked. Ask Mom or Dad to fix other days."));return}
  const k=key(cur),ob=e.target.closest("[data-o]"),b=e.target.closest("[data-t]"),rm=e.target.closest("[data-rem]");
  if(rm){dispatch("claim",{day:k,task:rm.dataset.rem,on:false});toast("Thanks for telling the truth.");return}
@@ -466,7 +487,7 @@ function onSession(x){const was=role;
  role=x.role;kids=x.children||[];childId=x.childId||null;me=x.me||"";said="";parent=role=="parent"||(role=="local"&&remembered());
  if(role=="none"&&($("auth").hidden||x.why)){pick(x.why?"child":undefined);if(x.why)aErr(WHY[x.why])}$("auth").hidden=role!="none"&&!recovering;
  if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
- document.body.dataset.role=role;document.body.classList.toggle("nokid",role=="parent"&&!childId);
+ document.body.dataset.role=role;document.body.classList.toggle("nokid",role=="parent"&&!childId);if(role=="parent"&&!childId)$("family").open=true;
  $("acct").textContent=role=="local"?"This device only: sync is not set up.":role=="parent"?"Signed in as "+x.email+".":"";
  $("signOut").hidden=$("danger").hidden=role!="parent";
  if(role=="parent"){if(was!="parent")$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
@@ -474,7 +495,7 @@ function onSession(x){const was=role;
 // the third game of the mission ticks "Math mission" on Today by itself
 function missionDone(day){const t=dayTasks(S,new Date()).find(isMission);if(!t||[S.done,S.pending].some(m=>(m[day]||[]).includes(t.id)))return;dispatch("tick",{day,task:t.id,on:true});toast("Mission done! It is ticked on Today.")}
 lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>{const day=key(new Date()),was=labFull(S,day);dispatch("math",p);if(kid()&&!was&&labFull(S,day))missionDone(day)},focus:id=>dispatch("focus",{id,day:key(new Date())})});
-setup.init({el:$("setup"),state:()=>S,save:p=>{dispatch("config",p);learn(S);$("codeOut").hidden=false;$("codeOut").innerHTML=`<b>${esc(S.name)}'s plan is ready.</b> Next: tap <b>Get code</b> and type it on ${esc(S.name)}'s device. No device yet? You can use the app on yours.`;$("family").scrollIntoView({block:"start"})}});
+setup.init({el:$("setup"),state:()=>S,save:p=>{dispatch("config",p);learn(S);$("codeOut").hidden=false;$("codeOut").innerHTML=`<b>${esc(S.name)}'s plan is ready.</b> Next: tap <b>Get code</b> and type it on ${esc(S.name)}'s device. No device yet? You can use the app on yours.`;tab("setup","family");$("family").scrollIntoView({block:"start"})}});
 stories.init({el:$("stories"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 world.init({el:$("worldBox"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render();hello()};
