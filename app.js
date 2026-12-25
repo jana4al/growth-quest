@@ -6,13 +6,12 @@ import {mic} from "./mic.js";
 import * as cheer from "./cheer.js";
 import * as setup from "./setup.js";
 import {T,setWords,cleanGrown,PRON,names} from "./words.js";
-import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,unread,replies,TALK,rate,fmt12,DEF,weekStars} from "./logic.js";
+import {OWN,build,uid,key,addD,monday,weekKey,isWk,dayset,onDay,dayTasks,goodDays,minus60,mustDone,unread,replies,TALK,rate,rateWeeks,ready,fmt12,DEF,weekStars,LEVELS,levelOf,paused,isHomework,labFull,labParts,parts} from "./logic.js";
 {
 const AREAS={mind:["Mind","var(--mind)"],body:["Body & health","var(--body)"],heart:["Heart","var(--heart)"],home:["Home","var(--home)"],money:["Money","var(--money)"]};
 const MOODS=[["great","Great","#8fd3c7","😄"],["good","Good","#a9c6ff","🙂"],["okay","Okay","#ffe08a","😐"],["low","Low","#c9c3ff","😔"],["angry","Angry","#ffb27a","😠"],["upset","Upset","#ffb3b5","😢"]];
 // levels count all stars ever earned. About 50 a week is normal and 82 is a perfect week without extra gifts,
 // so the top takes about a year (7 months at the very fastest)
-const LEVELS=[["Seed",0],["Sprout",100],["Explorer",300],["Builder",600],["Trailblazer",1000],["Leader",1600],["Mentor",2500]];
 const VOICES=[
  ["Coach","Champions train on ordinary days. Pick one thing today and do it a little better than last time."],
  ["Teacher","After homework, close the book and say 3 things you learned. Remembering is what makes it stick."],
@@ -32,6 +31,7 @@ const OURLOG=new Set(["Mom or Dad answered my math question","Made a math questi
 const PRAISE=["You did it even though it was boring. That's discipline.","You kept your promise to yourself.","Done. That's how habits get built.","You stuck with it. Nice effort.","Step by step. That's how it's done."];
 const MWF="w:1,3,5",TTSS="w:0,2,4,6",SCHOOLNIGHT="w:0,1,2,3,4";
 const SENT=3;let asking="",typed="",rmNote="",sentKind="all",sentMore=SENT;const quizTyped={};
+const isMission=t=>/^math mission/i.test(t.t);
 const REASONS=["Almost! One part is left.","Let's do it together.","I haven't seen it yet. Show me."];
 const RREASONS=["Let's plan it for the weekend.","Not today. Ask me tomorrow.","Let's talk about it first."];
 let S=DEF(),events=[],role="local",kids=[],childId=null,cur=new Date();
@@ -56,7 +56,7 @@ function dispatch(type,payload={}){if(role=="parent"&&!childId){toast("Add your 
  e.seq=role=="local"?undefined:1e15+e.ts;
  events.push(e);const before=Object.keys(S.weekPaid).length;S=learn(build(events));if(Object.keys(S.weekPaid).length>before)toast("Great week! 5 good days, +10 ★");
  render();store.add(e)}
-function level(){let i=0,g=S.earned;LEVELS.forEach((l,j)=>{if(g>=l[1])i=j});return i}
+const level=()=>levelOf(S.earned);
 function ownWeek(){let d=0,o=0;const m=monday(new Date());for(let i=0;i<7;i++){const x=addD(m,i);if(x>new Date())break;const k=key(x),dn=S.done[k]||[],ow=S.own[k]||[];S.tasks.forEach(t=>{if(t.kind=="star"&&dn.includes(t.id)){d++;if(ow.includes(t.id))o++}})}return [o,d]}
 function sleepNeed(a){return a<=5?[10,13]:a<=12?[9,12]:[8,10]}
 function sleepHrs(){const [bh,bm]=S.bed.split(":").map(Number),[wh,wm]=S.wake.split(":").map(Number);let m=(wh*60+wm)-(bh*60+bm);if(m<=0)m+=1440;return m/60}
@@ -105,13 +105,14 @@ function render(){
  const md=S.mood[k];
  $("moods").innerHTML=MOODS.map(m=>`<button class="sm${md==m[0]?" on":""}" data-m="${m[0]}" aria-pressed="${md==m[0]}"><i aria-hidden="true">${m[3]}</i>${m[1]}</button>`).join("");
  $("moodNote").textContent=md=="angry"?T("It is OK to feel angry. It is not OK to hurt anyone. Try the calm steps below, then tell Mom or Dad what happened."):md=="low"||md=="upset"?T("Thanks for telling. Try the calm steps below, then talk with Mom or Dad."):"All feelings are OK. Naming them helps you handle them.";
- const [mdn,mall]=mustDone(S,d),open=mdn>=mall,big=d.getDay()==+S.scrDay,mins=big?S.scrW:S.scrS;
+ const [mdn,mall]=mustDone(S,d),open=mdn>=mall,mwait=mustDone(S,d,S.pending)[0],big=d.getDay()==+S.scrDay,mins=big?S.scrW:S.scrS;
  $("screens").className="screens"+(open?" open":"");
- $("screens").innerHTML=open?`<b>${big?"Screen day: "+esc(mins)+" min unlocked":"Up to "+esc(mins)+" min if needed"}</b><span>Must-dos finished. Enjoy, and screens off by ${esc(fmt12(minus60(S.bed)))}.</span>`:`<b>Screens: ${mdn} of ${mall} must-dos done</b><span>First the must-dos, then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`;
+ $("screens").innerHTML=open?`<b>${big?"Screen day: "+esc(mins)+" min unlocked":"Up to "+esc(mins)+" min if needed"}</b><span>Must-dos finished. Enjoy, and screens off by ${esc(fmt12(minus60(S.bed)))}.</span>`:mdn+mwait>=mall?`<b>${mall==1?"Must-do":"Must-dos"} done ✓</b><span>Waiting for ${kid()?T("Mom or Dad"):"you"} to say yes. Then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`:`<b>Screens: ${mdn+mwait} of ${mall} must-dos done</b><span>First the must-dos, then ${big?"screen day: "+esc(mins)+" min":"up to "+esc(mins)+" min if needed"}.</span>`;
  $("dayTitle").textContent=isToday?"Today":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
  const doneT=ts.filter(t=>dn.includes(t.id));
  const need=Math.ceil(ts.length*.8);const nWait=ts.filter(t=>(S.pending[k]||[]).includes(t.id)).length;$("dayDone").textContent=`You did ${doneT.length+nWait} of ${ts.length}`+(nWait?`, ${nWait} waiting for yes`:"")+(Object.keys(S.redo[k]||{}).length?`, ${Object.keys(S.redo[k]).length} to try again`:"");
- $("dayPts").textContent=S.good[k]?"Good day ✓":ts.length?`${Math.max(0,need-doneT.length)} more for a good day`:"";
+ $("dayPts").textContent=S.good[k]?"Good day ✓":!ts.length?"":need>doneT.length+nWait?`${need-doneT.length-nWait} more for a good day`:kid()?T("Good day when Mom or Dad says yes"):"Good day when you say yes";
+ const rest=S.tasks.filter(t=>onDay(t,d)&&paused(S,t,k)&&!ts.includes(t));$("offLine").hidden=!rest.length;$("offLine").textContent=rest.length?`🌴 Day off. Not needed ${isToday?"today":"that day"}: ${[...new Set(rest.map(t=>t.t))].join(", ")}.`:"";
  // green-lit part is approved, yellow part is done and waiting
  const pct=n=>ts.length?n/ts.length*100:0,all=doneT.length+nWait,split=all?doneT.length/all*100:0;
  $("dayBar").style.width=pct(all)+"%";$("dayBar").style.background=`linear-gradient(90deg,var(--coral) ${split}%,var(--sun) ${split}%)`;
@@ -136,7 +137,7 @@ function render(){
  const dayName=day=>new Date(day+"T12:00").toLocaleDateString(undefined,{weekday:"long"});
  const tickRows=ticks.map(c=>{const st=c.t.kind=="star",self=st&&(S.ownAsk[c.day]||[]).includes(c.id),btn=(txt,a,cls="")=>`<button class="sm ${cls}" data-ap="${esc(c.id)}" data-day="${c.day}" ${a}>${txt}</button>`;
   if(asking==c.day+"|"+c.id)return T`<div class="req why"><span><b>Not yet: ${esc(c.t.t)}</b><br><span class="tag">What should he do? He will see this.</span></span><span class="row">${REASONS.map(x=>btn(x,`data-note="${esc(x)}"`)).join("")}</span><span class="row"><input id="whyIn" maxlength="120" placeholder="Or write it: your water bottle is missing" aria-label="What to fix" value="${esc(typed)}">${btn("Send",'data-send="1"',"go")}${btn("Back",'data-back-row="1"')}</span></div>`;
-  return `<div class="req"><span><b>${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)}${self?" · says: did it without a reminder":""}</span></span><span class="row">${self?btn(T("Yes, by himself +")+(+c.t.pts+OWN),'data-yes="1" data-self="1"',"go")+btn("Yes, reminded +"+esc(c.t.pts),'data-yes="1"'):btn(st?"Yes +"+esc(c.t.pts):"Yes",'data-yes="1"',"go")}${btn("Not yet",'data-why="1"')}</span></div>`}).join("")+(ticks.length>1?`<div class="row" style="margin:6px 0"><button class="go" data-all>Yes to all (${ticks.length})</button></div>`:"");
+  return `<div class="req"><span><b>${esc(c.t.t)}</b><br><span class="tag">${dayName(c.day)}${self?" · says: did it without a reminder":""}${isMission(c.t)?`<br>🧮 Played ${labParts(S,c.day)==3?"all 3":labParts(S,c.day)+" of 3"} games in the Math lab`:""}</span></span><span class="row">${self?btn(T("Yes, by himself +")+(+c.t.pts+OWN),'data-yes="1" data-self="1"',"go")+btn("Yes, reminded +"+esc(c.t.pts),'data-yes="1"'):btn(st?"Yes +"+esc(c.t.pts):"Yes",'data-yes="1"',"go")}${btn("Not yet",'data-why="1"')}</span></div>`}).join("")+(ticks.length>1?`<div class="row" style="margin:6px 0"><button class="go" data-all>Yes to all (${ticks.length})</button></div>`:"");
  const typing=/^(whyIn$|qz-)/.test(document.activeElement?.id||"")?document.activeElement.id:"";
  const feels=[0,1].map(i=>key(addD(now,-i))).filter(day=>["low","angry","upset"].includes(S.mood[day])&&!S.heard[day]),talks=S.notes.filter(n=>n.m&&!n.gone&&n.r===TALK&&!n.talked),full=S.give>=100;
  const won=[0,7].map(i=>addD(now,-i)).filter(x=>weekStars(S,x)>=Math.max(1,+S.weekGoal||50)&&!S.treated[weekKey(x)]).map(weekKey);
@@ -186,19 +187,22 @@ function render(){
  $("sleepChk").innerHTML=`<div class="${h<lo?"warn":"ok"}">${h.toFixed(1)} hours of sleep. Recommended at age ${esc(S.age)}: ${lo}–${hi} hours.${h<lo?" Try an earlier lights out.":""}</div>`;
  $("intNote").textContent=S.intWeek==wkk?"Interest already paid this week.":`This week's interest: ${Math.ceil(S.save*.1)} stars.`;
  $("payInt").disabled=S.intWeek==wkk||S.save<1;
- const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star").map(t=>[t,rate(S,t)]).filter(([t,[a,b,o]])=>b>=20&&a/b>=.9&&o/b>=.8);
- $("grads").innerHTML=ready6.map(([t,[a,b]])=>T`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last 6 weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
+ const t2own=t=>rate(S,t)[2];const ready6=S.tasks.filter(t=>t.kind=="star"&&ready(S,t)).map(t=>[t,rate(S,t)]);drawOff();
+ $("grads").innerHTML=ready6.map(([t,[a,b]])=>T`<div class="grad row" style="justify-content:space-between"><span><b>${esc(t.t)}</b><br>done ${a} of ${b} days in the last ${rateWeeks(t)} weeks, ${t2own(t)} on his own</span><button class="sm" data-g="${esc(t.id)}">Graduate</button></div>`).join("")||`<p class="note" style="margin-top:0">None yet. Routines appear here after 6 weeks of being done on 90% of days.</p>`;
  $("wall").innerHTML=cheer.wall(S,kid());$("wall").hidden=!$("wall").innerHTML;
  lab.render();stories.render();world.render();cheer.check();
  edit();
 }
 
 function edit(){
- const f=document.activeElement;if(f&&f.closest&&(f.closest("#edTasks")||f.closest("#edRewards")))return;
+ const f=document.activeElement;const btn=f?.tagName=="BUTTON",inEd=f?.closest?.("#edTasks,#edRewards");if(inEd&&!btn)return; // never wipe what is being typed
+ const back=inEd&&f.dataset.dw&&`#edTasks [data-id="${CSS.escape(f.closest("[data-id]").dataset.id)}"] [data-dw="${f.dataset.dw}"]`;
  const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${k==v?" selected":""}>${l}</option>`).join("");
- $("edTasks").innerHTML=S.tasks.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(t=>`<div class="ed" data-id="${esc(t.id)}"><input type="time" data-f="time" value="${esc(t.time)}" aria-label="Time"><input class="wide" data-f="t" value="${esc(t.t)}" aria-label="Task"><select data-f="area" aria-label="Area">${opt(Object.fromEntries(Object.entries(AREAS).map(([k,a])=>[k,a[0]])),t.area)}</select><select data-f="kind" aria-label="Type">${opt({star:"★ Stars",grow:"No stars"},t.kind)}</select><input type="number" data-f="pts" value="${esc(t.pts)}" aria-label="Points"><div class="dw" role="group" aria-label="Days">${DAYL.map(([n,l,f])=>`<button type="button" data-dw="${n}" aria-pressed="${dayset(t.days).includes(n)}" aria-label="${f}">${l}</button>`).join("")}</div><label class="mk"><input type="checkbox" data-f="must" ${t.must?"checked":""} aria-label="Must-do"> must</label><button data-del="${esc(t.id)}" aria-label="Delete task">✕</button></div>`).join("");
+ $("edTasks").innerHTML=S.tasks.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(t=>`<div class="ed" data-id="${esc(t.id)}"><input type="time" data-f="time" value="${esc(t.time)}" aria-label="Time"><div class="wide two"><input data-f="t" value="${esc(t.t)}" aria-label="Task"><input class="sub" data-f="sub" value="${esc(t.sub||"")}" placeholder="Small text (optional)" aria-label="Small text below the task"></div><select data-f="area" aria-label="Area">${opt(Object.fromEntries(Object.entries(AREAS).map(([k,a])=>[k,a[0]])),t.area)}</select><select data-f="kind" aria-label="Type">${opt({star:"★ Stars",grow:"No stars"},t.kind)}</select><input type="number" data-f="pts" value="${esc(t.pts)}" aria-label="Points"><div class="dw" role="group" aria-label="Days">${DAYL.map(([n,l,f])=>`<button type="button" data-dw="${n}" aria-pressed="${dayset(t.days).includes(n)}" aria-label="${f}">${l}</button>`).join("")}</div><label class="mk"><input type="checkbox" data-f="must" ${t.must?"checked":""} aria-label="Must-do"> must</label><button data-del="${esc(t.id)}" aria-label="Delete task">✕</button></div>`).join("");
  $("edRewards").innerHTML=S.rewards.map(r=>`<div class="ed r" data-rid="${esc(r.id)}"><input data-f="t" value="${esc(r.t)}" aria-label="Reward"><input type="number" data-f="c" value="${esc(r.c)}" aria-label="Cost"><button data-delr="${esc(r.id)}" aria-label="Delete reward">✕</button></div>`).join("");
+ if(back)document.querySelector(back)?.focus();
 }
+document.addEventListener("focusout",e=>{if(e.target.closest?.("#edTasks,#edRewards"))setTimeout(edit,150)});
 
 const R=[
  ["Expected rewards for activities a child already enjoys tend to lower his own interest in them later.","Deci, Koestner & Ryan 1999, meta-analysis of 128 studies; Lepper, Greene & Nisbett 1973","Reading, practice, play and kindness earn no stars","strong"],
@@ -277,7 +281,7 @@ $("tasks").onclick=e=>{if(e.target.closest("[data-lab]")){document.querySelector
  dispatch("tick",{day:k,task:t.id,on})};
 $("usedCalm").onclick=()=>{toast("You calmed yourself down. That's a big-kid skill.");dispatch("calm")};
 $("rewards").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=S.rewards.find(x=>x.id==b.dataset.r);if(!r||S.pts<r.c)return;
- if(kid()){dispatch("ask_reward",{reward:r.id});toast(T("Asked! Mom or Dad will say yes or not yet."))}else{dispatch("buy",{reward:r.id});toast("Enjoy: "+r.t)}};
+ if(kid()){dispatch("ask_reward",{reward:r.id});toast(T("Asked! Mom or Dad will say yes or not yet."))}else{if(!sure(b,"Sure?",`Tap again to spend ${r.c} ★ now.`))return;dispatch("buy",{reward:r.id});toast("Enjoy: "+r.t)}};
 $("approvals").onclick=e=>{if(kid())return;
  if(e.target.closest("[data-all]")){const all=Object.entries(S.pending).flatMap(([day,ids])=>ids.map(task=>({day,task,yes:true,own:(S.ownAsk[day]||[]).includes(task)})));all.forEach(x=>dispatch("approve",x));toast("All approved");return}
  const ap=e.target.closest("[data-ap]");if(ap){const d=ap.dataset;
@@ -289,19 +293,44 @@ $("approvals").onclick=e=>{if(kid())return;
  const tr=e.target.closest("[data-treat]");if(tr){dispatch("treated",{week:tr.dataset.treat});return}
  const tk=e.target.closest("[data-talked]");if(tk){dispatch("heard",{note:tk.dataset.talked});return}
  const hd=e.target.closest("[data-heard]");if(hd){dispatch("heard",{day:hd.dataset.heard});return}
- if(e.target.closest("[data-gave]")){dispatch("use_give");toast("Well done, both of you!");return}
+ if(e.target.closest("[data-gave]")){if(!sure(e.target.closest("[data-gave]"),"Sure?","Tap again: this uses 100 ★ from the give jar."))return;dispatch("use_give");toast("Well done, both of you!");return}
  const q=e.target.closest("[data-ask]");if(q){asking="req|"+q.dataset.ask;typed="";render();return}
  if(e.target.closest("[data-back-row]")){asking="";render();return}
  const b=e.target.closest("[data-ok],[data-no]");if(!b)return;const note=b.dataset.note||(b.dataset.send?typed.trim():"");asking="";typed="";
  dispatch("decide",{req:b.dataset.ok||b.dataset.no,ok:!!b.dataset.ok,note});toast(b.dataset.ok?"Approved":T("Sent back to him"))};
 $("approvals").addEventListener("input",e=>{if(e.target.id=="whyIn")typed=e.target.value});
+// ---------- days off ----------
+let off=null;const dayShort=k=>new Date(k+"T12:00").toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const inRange=(a,b)=>{const ids=new Set();for(let d=new Date(a+"T12:00"),i=0;i<7&&key(d)<=b;i++,d=addD(d,1))S.tasks.forEach(t=>{if(onDay(t,d))ids.add(t.id)});return S.tasks.filter(t=>ids.has(t.id)).sort((x,y)=>x.time.localeCompare(y.time))};
+function drawOff(){const today=key(new Date()),up=S.offs.filter(o=>o.to>=today).sort((a,b)=>a.from.localeCompare(b.from)),names=o=>[...new Set(S.tasks.filter(t=>o.tasks.includes(t.id)).map(t=>t.t))].join(", ")||"nothing",now=up.some(o=>o.from<=today);
+ let h=`<h2>Day off</h2>`;
+ if(off){const l=inRange(off.from,off.to);h+=`<div class="row" style="align-items:flex-start"><div class="q" style="flex:1 1 130px"><label>From<input type="date" data-od="from" value="${off.from}"></label></div><div class="q" style="flex:1 1 130px"><label>To<input type="date" data-od="to" value="${off.to}"></label></div></div>${off.to<off.from?`<p class="warn">The last day is before the first day.</p>`:`<b>What is not needed on these days?</b>${l.map(t=>`<label class="row offT"><input type="checkbox" data-ot="${esc(t.id)}" ${off.tasks.includes(t.id)?"checked":""}> <span>${esc(t.t)} <span class="tag">${fmt12(t.time)}</span></span></label>`).join("")}`}<div class="row" style="margin-top:10px"><button type="button" class="go" data-o="save">Save</button><button type="button" data-o="back">Back</button></div>`}
+ else h+=up.map(o=>`<div class="req"><span><b>🌴 ${o.from==o.to?(o.from==today?"Today":dayShort(o.from)):dayShort(o.from)+" to "+dayShort(o.to)}</b><br><span class="tag">Not needed: ${esc(names(o))}</span></span><span class="row"><button type="button" class="sm" data-o="edit:${esc(o.id)}">Change</button><button type="button" class="sm" data-o="end:${esc(o.id)}">${o.from<today?"End now":"Remove"}</button></span></div>`).join("")
+  +`<p class="note"${up.length?"":' style="margin-top:0"'}>Holiday, sick day or vacation: homework rests, screens can open and it can still be a good day.</p><div class="row">${now?"":`<button type="button" class="go" data-o="today">No school today</button>`}<button type="button" data-o="plan">Plan days off</button></div>`;
+ const el=$("dayoff");if(el._h!==h){el._h=h;el.innerHTML=h}}
+const hw=(a,b)=>inRange(a,b).filter(isHomework).map(t=>t.id);
+$("dayoff").addEventListener("change",e=>{if(!off)return;const f=e.target.dataset.od,t=e.target.dataset.ot;
+ if(f){if(!/^\d{4}-\d\d-\d\d$/.test(e.target.value)){e.target.value=off[f];return}off[f]=e.target.value;if(f=="from"&&off.to<off.from)off.to=off.from;if(!off.touched)off.tasks=hw(off.from,off.to)}
+ else if(t){off.touched=1;off.tasks=e.target.checked?[...off.tasks,t]:off.tasks.filter(x=>x!=t)}
+ drawOff()});
+$("dayoff").onclick=e=>{const b=e.target.closest("[data-o]");if(!b||kid())return;const [a,id]=b.dataset.o.split(":"),today=key(new Date()),o=S.offs.find(x=>x.id==id);
+ if(a=="today"){const tasks=hw(today,today);if(!tasks.length){off={id:uid(),from:today,to:today,tasks:[]};toast("There is no homework today. Choose what else can rest.");return drawOff()}dispatch("off",{id:uid(),from:today,to:today,tasks});toast("Day off. Homework rests today.");return}
+ if(a=="plan"){const n=S.offs.some(x=>x.from<=today&&x.to>=today)?key(addD(new Date(),1)):today;off={id:uid(),from:n,to:n,tasks:hw(n,n)};return drawOff()}
+ if(a=="edit"&&o){off={...o,tasks:[...o.tasks],touched:1};return drawOff()}
+ if(a=="end"&&o){dispatch("off",o.from<today?{...o,to:key(addD(new Date(),-1))}:{...o,gone:1});toast("The normal plan is back.");return}
+ if(a=="back"){off=null;return drawOff()}
+ if(a=="save"){const ids=inRange(off.from,off.to).map(t=>t.id),tasks=off.tasks.filter(t=>ids.includes(t));if(off.to<off.from)return;if(!tasks.length){toast("Tick at least one task that can rest.");return}const p={id:off.id,from:off.from,to:off.to,tasks};off=null;dispatch("off",p);toast("Saved")}};
 $("goals").addEventListener("change",e=>{if(e.target.id=="dreamSel"){dispatch("goal",{dream:e.target.value});if(e.target.value)toast("Great choice. Every star brings it closer.")}});
 $("pending").onclick=e=>{const b=e.target.closest("[data-cancel]");if(b)dispatch("cancel_req",{req:b.dataset.cancel})};
+// for taps that cannot be undone: the first tap asks, the second one does it
+const sure=(b,text,msg)=>{if(b.dataset.sure){if(b._new)return false; // an accidental double tap is not a yes
+ delete b.dataset.sure;clearTimeout(b._s);b.textContent=b._t;b.classList.remove("ask2");return true}
+ b._t=b.textContent;b.dataset.sure=1;b._new=1;setTimeout(()=>b._new=0,450);b.textContent=text;b.classList.add("ask2");toast(msg);b._s=setTimeout(()=>{delete b.dataset.sure;b.textContent=b._t;b.classList.remove("ask2")},5000);return false};
 const amt=id=>Math.max(0,Math.floor(+$(id).value||0));
 $("toSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.pts);if(a)dispatch("jar",{to:"save",a})};
 $("fromSave").onclick=()=>{const a=Math.min(amt("saveAmt"),S.save);if(!a)return;if(kid()){dispatch("ask_withdraw",{a});toast(T("Asked Mom or Dad"))}else dispatch("withdraw",{a})};
-$("toGive").onclick=()=>{const a=Math.min(amt("giveAmt"),S.pts);if(a)dispatch("jar",{to:"give",a})};
-$("useGive").onclick=()=>{if(S.give<100)return;if(kid()){toast(T("Choose the good deed with Mom or Dad. They will mark it."));return}dispatch("use_give");toast("Plan your good deed together!")};
+$("toGive").onclick=()=>{const a=Math.min(amt("giveAmt"),S.pts);if(a&&sure($("toGive"),"Sure?",`Tap again to give ${a} ★. They can't come back.`))dispatch("jar",{to:"give",a})};
+$("useGive").onclick=()=>{if(S.give<100)return;if(kid()){toast(T("Choose the good deed with Mom or Dad. They will mark it."));return}if(!sure($("useGive"),"Sure?","Tap again: this uses 100 ★ from the give jar."))return;dispatch("use_give");toast("Plan your good deed together!")};
 $("saveRef").onclick=()=>{const o={};["r1","r2","r3","r4"].forEach((id,i)=>o["a"+i]=$(id).value);
  if(!Object.values(o).some(x=>x.trim())){toast("Write at least one answer");return}
  toast("Saved. Thanks for talking together.");dispatch("refl",{week:weekKey(new Date()),o})};
@@ -309,7 +338,10 @@ const goalNow=done=>({week:weekKey(new Date()),goal:$("gGoal").value,when:$("gWh
 $("saveGoal").onclick=()=>{toast("Goal saved");dispatch("goal",goalNow($("goalDone").checked))};
 $("goalDone").onchange=()=>{const done=$("goalDone").checked;if(done)toast("You did what you planned. Be proud.");dispatch("goal",goalNow(done))};
 $("saveHard").onclick=()=>{toast("Saved. One step at a time.");dispatch("hard",{what:$("hWhat").value,until:$("hUntil").value,focus:$("hFocus").value})};
-const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value}))};
+const OKV={name:v=>v.trim(),bed:v=>/^\d\d:\d\d/.test(v),wake:v=>/^\d\d:\d\d/.test(v),age:v=>+v>=3&&+v<=18,weekGoal:v=>+v>=1,treat:v=>v.trim()};
+const pIn=(id,f,num)=>{$(id).addEventListener("change",e=>{if(OKV[f]&&!OKV[f](e.target.value)){e.target.value=S[f];toast(f=="age"?"The age should be 3 to 18.":"This box can't be empty.");return}
+ if(f=="name"&&role=="parent"&&childId){const n=e.target.value.trim(),id=childId;store.renameChild(id,n.slice(0,30)).then(()=>{kids=kids.map(k=>k.id==id?{...k,name:n}:k);drawKids()}).catch(()=>{})}
+ dispatch("config",{[f]:num?Math.max(0,Math.floor(+e.target.value||0)):e.target.value})})};
 pIn("pName","name");pIn("pAge","age",1);pIn("pBed","bed");pIn("pWake","wake");pIn("pScrS","scrS",1);pIn("pScrW","scrW",1);pIn("pScrD","scrDay",1);pIn("pGoal","weekGoal",1);pIn("pTreat","treat");pIn("pWho","who");$("pGrown").addEventListener("change",e=>{const v=cleanGrown(e.target.value);e.target.value=v||"Mom and Dad";dispatch("config",{grown:v})});
 const busy=()=>lab.busy()||stories.busy()||world.busy();
 cheer.init({el:$("cheer"),state:()=>S,kid,toast,busy,save:p=>dispatch("math",p)});
@@ -337,18 +369,19 @@ $("sentNotes").onclick=e=>{const b=e.target.closest("button");if(!b)return;
  rmNote="";if(!ns.length)return render();
  toast(ns.length>1?`${ns.length} notes removed`:"Note removed");dispatch("unnote",{ids:ns.map(n=>n.id),stars})};
 $("payInt").onclick=()=>dispatch("interest",{week:weekKey(new Date())});
-$("grads").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;toast(T("Graduated! This habit is now part of who he is."));dispatch("graduate",{task:b.dataset.g})};
+$("grads").onclick=e=>{const b=e.target.closest("[data-g]");if(!b||!sure(b,"Sure?","Tap again: this routine will no longer give stars."))return;toast(T("Graduated! This habit is now part of who he is."));dispatch("graduate",{task:b.dataset.g})};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const onEd=e=>{const el=e.target,row=el.closest("[data-id],[data-rid]");if(!row||!el.dataset.f)return;
  const f=row.dataset.id?"tasks":"rewards",all=copy(S[f]),o=all.find(x=>x.id==(row.dataset.id||row.dataset.rid));if(!o)return;
- if(el.dataset.f=="t")delete o.sub;o[el.dataset.f]=el.type=="checkbox"?el.checked:el.type=="number"?Math.max(0,Math.floor(+el.value||0)):el.value;dispatch("config",{[f]:all})};
+ if(["t","time"].includes(el.dataset.f)&&!el.value.trim()){el.value=o[el.dataset.f];toast("This box can't be empty.");return}o[el.dataset.f]=el.type=="checkbox"?el.checked:el.type=="number"?Math.max(0,Math.floor(+el.value||0)):el.value;dispatch("config",{[f]:all})};
 $("edTasks").addEventListener("change",onEd);$("edRewards").addEventListener("change",onEd);
-$("edTasks").onclick=e=>{const b=e.target.closest("[data-del]");if(b)dispatch("config",{tasks:S.tasks.filter(t=>t.id!=b.dataset.del)})};
-$("edRewards").onclick=e=>{const b=e.target.closest("[data-delr]");if(b)dispatch("config",{rewards:S.rewards.filter(r=>r.id!=b.dataset.delr)})};
+$("edTasks").onclick=e=>{const b=e.target.closest("[data-del]");if(b&&sure(b,"Sure?","Tap again to delete this task."))dispatch("config",{tasks:S.tasks.filter(t=>t.id!=b.dataset.del)})};
+$("edRewards").onclick=e=>{const b=e.target.closest("[data-delr]");if(b&&sure(b,"Sure?","Tap again to delete this reward."))dispatch("config",{rewards:S.rewards.filter(r=>r.id!=b.dataset.delr)})};
 $("edTasks").addEventListener("click",e=>{const b=e.target.closest("[data-dw]");if(!b)return;const all=copy(S.tasks),t=all.find(x=>x.id==b.closest("[data-id]").dataset.id);if(!t)return;
  const set=new Set(dayset(t.days)),n=+b.dataset.dw;set.has(n)?set.delete(n):set.add(n);if(!set.size){toast("A task needs at least one day");return}
  const a=[...set].sort();t.days=a.length==7?"all":a.join()=="1,2,3,4,5"?"school":a.join()=="0,6"?"weekend":"w:"+a.join();b.setAttribute("aria-pressed",set.has(n));dispatch("config",{tasks:all})});
-$("addT").onclick=()=>{dispatch("config",{tasks:[...S.tasks,{id:uid(),time:"12:00",t:"New task",area:"mind",pts:2,kind:"star",days:"all",must:false}]});edit()};
+$("addT").onclick=()=>{const id=uid();dispatch("config",{tasks:[...S.tasks,{id,time:"12:00",t:"New task",area:"mind",pts:2,kind:"star",days:"all",must:false}]});edit();
+ const x=document.querySelector(`#edTasks [data-id="${CSS.escape(id)}"] [data-f=t]`);x?.scrollIntoView({block:"center"});x?.focus();x?.select()};
 $("addR").onclick=()=>{dispatch("config",{rewards:[...S.rewards,{id:uid(),t:"New reward",c:50}]});edit()};
 $("resetAll").onclick=()=>{$("resetAsk").hidden=false};$("resetNo").onclick=()=>{$("resetAsk").hidden=true};
 $("resetYes").onclick=()=>{$("resetAsk").hidden=true;toast("Fresh start");dispatch("reset")};
@@ -376,7 +409,7 @@ $("modeBar").onclick=e=>{if(e.target.closest("#mbLock"))lock();else if(e.target.
 document.querySelector('[data-v=parent]').addEventListener("click",gate);
 // ---------- backup ----------
 $("bkCopy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast("Backup copied. Paste it into Notes to keep it.")}catch(e){toast("Couldn't copy on this device")}};
-$("bkLoad").onclick=()=>{try{const o=JSON.parse($("bkIn").value);if(!o||!Array.isArray(o.tasks))throw 0;$("bkIn").value="";dispatch("import",{state:o});toast("Backup restored")}catch(e){toast("That doesn't look like a backup")}};
+$("bkLoad").onclick=()=>{try{const o=JSON.parse($("bkIn").value);if(!o||!Array.isArray(o.tasks))throw 0;$("bkIn").value="";parts(o).forEach(([type,p])=>dispatch(type,p));toast("Backup restored")}catch(e){toast("That doesn't look like a backup")}};
 // ---------- install hint ----------
 {const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1),standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
  let seen=false;try{seen=localStorage.getItem("gq-install")=="1"}catch(e){}
@@ -397,7 +430,7 @@ $("aUp").onclick=tryDo(async()=>{if(!$("authForm").reportValidity())return;if(!$
 $("aReset").onclick=tryDo(async()=>{const em=$("aEmail").value.trim();if(!em){aErr("Type your email first.");return}await store.reset(em);aErr("Check your email for a reset link.")});
 $("passForm").onsubmit=tryDo(async()=>{await store.newPassword($("aNew").value);$("aNew").value="";recovering=false;$("auth").hidden=role!="none";toast("New password saved. Use it in the app too.")});
 $("codeForm").onsubmit=tryDo(async()=>{const c=$("aCode").value.replace(/\D/g,"");if(c.length!=6){aErr("Type the 6 numbers.");return}const b=$("codeForm").querySelector("[type=submit]"),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="Connecting…";joined=true;try{await store.pair(c);$("aCode").value=""}finally{b.disabled=false;b.textContent=t}});
-$("signOut").onclick=()=>store.signOut();
+$("signOut").onclick=async()=>{const b=$("signOut");if(!b.dataset.sure){const n=await store.unsent();if(n&&!sure(b,"Sign out anyway",`${n} change${n>1?"s are":" is"} not sent yet. Go online first, or tap again to lose ${n>1?"them":"it"}.`))return}store.signOut()};
 // deleting is forever, so it asks for the name, not only for a tap
 const dErr=m=>{$("delErr").hidden=!m;$("delErr").textContent=m||""};
 const busyBtn=(id,fn)=>$(id).onclick=tryDo(async()=>{const b=$(id);if(b.disabled)return;b.disabled=true;try{await fn()}finally{b.disabled=false}},dErr);
@@ -419,7 +452,7 @@ const dayWord=k=>{const now=new Date();return k==key(now)?"today":k==key(addD(no
 function drawKids(){if(role!="parent")return;
  const row=d=>{const x=d.child_id==childId?S.devices[d.user_id]:null,old=x&&x.day<key(addD(new Date(),-30));
   return `<div class="dev"><span><b>${x?esc(x.kind):"Device"}</b>${x?` <span class="tag">${x.home?"Home Screen app":"in the browser"}</span>`:""}<br><span class="tag">Connected ${dayWord(key(new Date(d.created_at)))}${x?` · last used ${dayWord(x.day)}`:d.child_id==childId?" · name shows after the app is opened on it":""}${old?" · <b>maybe an old one</b>":""}</span></span><button class="sm" data-dev="${esc(d.user_id)}">Disconnect</button></div>`};
- const h=kids.map(k=>{const mine=devs.filter(d=>d.child_id==k.id);return `<div class="req"><span><b>${esc(k.avatar)} ${esc(k.name)}</b>${k.id==childId?' <span class="tag">showing now</span>':""}<br><span class="tag">${mine.length} device${mine.length==1?"":"s"} connected</span></span><span class="row">${k.id==childId?"":`<button class="sm" data-kid="${esc(k.id)}">Show</button>`}<button class="sm go" data-code="${esc(k.id)}">Get code</button></span>${mine.map(row).join("")}</div>`}).join("")||`<p class="note">Add your child, then get a code for the child's device.</p>`;
+ const h=kids.map(k=>{const mine=devs.filter(d=>d.child_id==k.id);return `<div class="req"><span><b>${esc(k.avatar)} ${esc(k.id==childId&&S.name||k.name)}</b>${k.id==childId?' <span class="tag">showing now</span>':""}<br><span class="tag">${mine.length} device${mine.length==1?"":"s"} connected</span></span><span class="row">${k.id==childId?"":`<button class="sm" data-kid="${esc(k.id)}">Show</button>`}<button class="sm go" data-code="${esc(k.id)}">Get code</button></span>${mine.map(row).join("")}</div>`}).join("")||`<p class="note">Add your child, then get a code for the child's device.</p>`;
  if($("kidList")._h!==h){$("kidList")._h=h;$("kidList").innerHTML=h}} // unchanged: a "Tap again" button keeps waiting
 // on the child's device: say once a day what this device is
 let me="",said="",joined=false;
@@ -429,7 +462,7 @@ function hello(){if(role!="child"||!childId||!me||document.hidden)return;const d
  if(!joined&&(said==now||(was&&was.day==day&&was.kind==kind&&was.home==home)))return;said=now;joined=false;dispatch("math",{lab:"device",id:me,kind,home,day})}
 
 function onSession(x){const was=role;
- if((x.childId||null)!==childId){lab.leave();stories.leave();world.leave()}
+ if((x.childId||null)!==childId){off=null;lab.leave();stories.leave();world.leave()}
  role=x.role;kids=x.children||[];childId=x.childId||null;me=x.me||"";said="";parent=role=="parent"||(role=="local"&&remembered());
  if(role=="none"&&($("auth").hidden||x.why)){pick(x.why?"child":undefined);if(x.why)aErr(WHY[x.why])}$("auth").hidden=role!="none"&&!recovering;
  if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
@@ -438,7 +471,9 @@ function onSession(x){const was=role;
  $("signOut").hidden=$("danger").hidden=role!="parent";
  if(role=="parent"){if(was!="parent")$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
-lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p),focus:id=>dispatch("focus",{id,day:key(new Date())})});
+// the third game of the mission ticks "Math mission" on Today by itself
+function missionDone(day){const t=dayTasks(S,new Date()).find(isMission);if(!t||[S.done,S.pending].some(m=>(m[day]||[]).includes(t.id)))return;dispatch("tick",{day,task:t.id,on:true});toast("Mission done! It is ticked on Today.")}
+lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>{const day=key(new Date()),was=labFull(S,day);dispatch("math",p);if(kid()&&!was&&labFull(S,day))missionDone(day)},focus:id=>dispatch("focus",{id,day:key(new Date())})});
 setup.init({el:$("setup"),state:()=>S,save:p=>{dispatch("config",p);learn(S);$("codeOut").hidden=false;$("codeOut").innerHTML=`<b>${esc(S.name)}'s plan is ready.</b> Next: tap <b>Get code</b> and type it on ${esc(S.name)}'s device. No device yet? You can use the app on yours.`;$("family").scrollIntoView({block:"start"})}});
 stories.init({el:$("stories"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 world.init({el:$("worldBox"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});

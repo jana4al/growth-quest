@@ -1,10 +1,10 @@
 // Saving and sync. Data is a list of events; new ones wait in an outbox until the server has them.
 import {supabaseConfig} from "./config.js";
-import {build, migrate} from "./logic.js";
+import {build, migrate, parts} from "./logic.js";
 
 export const cloud = !!supabaseConfig;
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const del = k => { try { localStorage.removeItem(k); } catch (e) {} };
 export const newId = () => crypto.randomUUID ? crypto.randomUUID()
   : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
@@ -19,11 +19,41 @@ function localEvents() {
   put("gq-events", ev);
   return ev;
 }
-const mine = () => get("gq-outbox", []).filter(e => e.child_id === childId);
+// Safari gives an app about 5 MB of simple storage. After many months the copy of the entries gets too big for it,
+// so it moves to the bigger storage (IndexedDB). Entries waiting to be sent come first: they exist nowhere else.
+const LIMIT = 1.2e6, roomy = {};
+let waiting = null, later = {};                              // waiting: only when even a small list cannot be saved
+const idb = (mode, fn) => new Promise(done => {
+  const t = setTimeout(done, 3000), end = v => { clearTimeout(t); done(v); };
+  try {
+    const o = indexedDB.open("growth-quest", 1);
+    o.onupgradeneeded = () => o.result.createObjectStore("copy");
+    o.onerror = () => end();
+    o.onsuccess = () => { try { const db = o.result, tx = db.transaction("copy", mode), q = fn(tx.objectStore("copy")); tx.oncomplete = () => { db.close(); end(q.result); }; tx.onerror = tx.onabort = () => { db.close(); end(); }; } catch (e) { end(); } };
+  } catch (e) { end(); }
+});
+function moveOut(id, list) {
+  del("gq-cache-" + id); roomy[id] = list;
+  if (!get("gq-big", []).includes(id)) put("gq-big", [...get("gq-big", []), id]);
+  clearTimeout(later[id]); later[id] = setTimeout(() => roomy[id] && idb("readwrite", s => s.put(roomy[id], id)), 300);
+}
+function dropCopy(id) { del("gq-cache-" + id); clearTimeout(later[id]); if (roomy[id]) { delete roomy[id]; put("gq-big", get("gq-big", []).filter(x => x !== id)); idb("readwrite", s => s.delete(id)); } }
+const outbox = () => waiting || get("gq-outbox", []);
+function setOutbox(list) {
+  if (!put("gq-outbox", list)) {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("gq-cache-")) moveOut(k.slice(9), get(k, []));
+    if (!put("gq-outbox", list)) { waiting = list; return; }
+  }
+  waiting = null;
+}
+const mine = () => outbox().filter(e => e.child_id === childId);
 // what the server has, kept in memory and copied to the device for offline use
 let rows = [], rowsFor = null;
-function cached() { if (rowsFor !== childId) { rowsFor = childId; rows = childId ? get("gq-cache-" + childId, []) : []; } return rows; }
-function keep(list) { rows = list; rowsFor = childId; put("gq-cache-" + childId, rows); }
+function cached() { if (rowsFor !== childId) { rowsFor = childId; rows = childId ? roomy[childId] || get("gq-cache-" + childId, []) : []; } return rows; }
+function keep(list) { rows = list; rowsFor = childId;
+  if (roomy[childId]) return moveOut(childId, rows);
+  const s = JSON.stringify(rows);
+  try { if (s.length > LIMIT) throw 0; localStorage.setItem("gq-cache-" + childId, s); } catch (e) { moveOut(childId, rows); } }
 function emit() {
   const seen = new Map();
   if (childId) for (const e of [...cached(), ...mine()]) if (!seen.has(e.id)) seen.set(e.id, e);
@@ -53,17 +83,18 @@ let half = false;   // true when we are showing the saved copy because the serve
 export async function add(e) {
   if (!cloud) { const ev = localEvents(); ev.push(e); put("gq-events", ev); on.onStatus("Saved on this device."); return; }
   if (!childId) { on.onStatus("Add your child first."); return; }
-  put("gq-outbox", [...get("gq-outbox", []), {id: e.id, child_id: childId, role: e.role, type: e.type, payload: e.payload, ts: new Date(e.ts).toISOString()}]);
+  setOutbox([...outbox(), {id: e.id, child_id: childId, role: e.role, type: e.type, payload: e.payload, ts: new Date(e.ts).toISOString()}]);
   await flush();
 }
 function flush() {
   if (!sb) return Promise.resolve();
-  if (sending) return sending.then(() => get("gq-outbox", []).length && navigator.onLine ? flush() : null);
+  if (sending) return sending.then(() => outbox().length && navigator.onLine ? flush() : null);
   sending = (async () => {
-    for (const row of get("gq-outbox", [])) {
+    for (const row of outbox()) {
       const {error} = await sb.from("events").insert(row);
       if (error && error.code !== "23505") {          // 23505: the server already has it
-        if (error.code !== "42501") { on.onStatus("Saved on this device. Will sync when online."); return; }
+        // 22, 23, 42: the server looked at it and said no. Trying again cannot help, and it must not hold up the rest
+        if (!/^(22|23|42)/.test(error.code)) { on.onStatus("Saved on this device. Will sync when online."); return; }
         on.onStatus("The server did not allow that change.");
       } else {
         // "mine" = this device's clock; the next pull replaces it with the server's time
@@ -71,7 +102,7 @@ function flush() {
         if (row.child_id === childId) keep([...cached(), copy]);
         on.onStatus("Saved and synced.");
       }
-      put("gq-outbox", get("gq-outbox", []).filter(x => x.id !== row.id));
+      setOutbox(outbox().filter(x => x.id !== row.id));
     }
   })().finally(() => { sending = null; });
   return sending;
@@ -121,7 +152,8 @@ const pickChild = () => { const want = get("gq-child", null); childId = (childre
 function out(why) { role = "none"; childId = null; children = []; session(why); return watch(); }
 const myDevice = u => sb.from("devices").select("child_id").eq("user_id", u.id);
 function forget() {                                            // the parent disconnected this device
-  for (const k of ["gq-device-child", "gq-cache-" + childId, "gq-full-" + childId, "gq-outbox"]) del(k);
+  dropCopy(childId); waiting = null;
+  for (const k of ["gq-device-child", "gq-full-" + childId, "gq-outbox"]) del(k);
   rowsFor = null;
   return out("removed");
 }
@@ -169,6 +201,7 @@ export async function start(callbacks) {
   on = callbacks;
   if (!cloud) { session(); on.onEvents(localEvents()); return; }
   // his own page first, without waiting for the internet; or, on a new device, the question who it is
+  for (const id of get("gq-big", [])) roomy[id] = await idb("readonly", s => s.get(id)) || [];   // empty: it is fetched again
   const u = savedUser();
   if (u) { fromDevice(u); session(); emit(); }
   if (!u || role === "none") { role = "none"; session(); }
@@ -196,10 +229,15 @@ export const signIn = async (e, p) => ok(await sb.auth.signInWithPassword({email
 export const signUp = async (e, p) => !!ok(await sb.auth.signUp({email: e, password: p, options: {emailRedirectTo: location.origin + location.pathname, data: {agreed_to_privacy: new Date().toISOString()}}})).session;
 export const reset = async e => ok(await sb.auth.resetPasswordForEmail(e, {redirectTo: location.origin + location.pathname}));
 export const newPassword = async p => ok(await sb.auth.updateUser({password: p}));
+// how many changes did not reach the server yet, after one more try
+export async function unsent() { if (outbox().length) await Promise.race([flush(), new Promise(r => setTimeout(r, 5000))]); return outbox().length; }
+export async function renameChild(id, name) { ok(await sb.from("children").update({name}).eq("id", id)); children = children.map(c => c.id === id ? {...c, name} : c); put("gq-children", children); }
 export async function signOut() {
   await sb.auth.signOut({scope: "local"});
   del(loginKey());                                             // also when the server could not be told
-  for (const k of Object.keys(localStorage)) if (/^gq-(cache-|full-|child|children|device-child|outbox|me$)/.test(k)) del(k);
+  for (const id of Object.keys(roomy)) dropCopy(id);
+  waiting = null;
+  for (const k of Object.keys(localStorage)) if (/^gq-(big|cache-|full-|child|children|device-child|outbox|me$)/.test(k)) del(k);
   rowsFor = null;
 }
 export async function pair(code) {
@@ -233,8 +271,9 @@ export async function addChild(name, avatar, age, plan) {   // plan: what a new 
   childId = c.id; put("gq-child", c.id);
   const before = first ? localEvents() : [];         // bring along what this device already had
   const now = Date.now(), ev = (type, payload, i) => ({id: newId(), role: "parent", type, payload, ts: now + i});
-  if (before.length) await add(ev("import", {state: build(before)}, 0));
-  await add(ev("config", before.length ? {name, age} : {...plan, name, age}, 1));
+  let i = 0;
+  if (before.length) for (const [type, p] of parts(build(before))) await add(ev(type, p, i++));
+  await add(ev("config", before.length ? {name, age} : {...plan, name, age}, i));
   session(); await watch();
 }
 export const createCode = async id => ok(await sb.rpc("create_code", {cid: id}));
@@ -243,8 +282,8 @@ export const removeDevice = async uid => ok(await sb.from("devices").delete().eq
 
 // the server deletes everything that belongs to a child together with the child: entries, codes and devices
 function forgetChild(id) {
-  del("gq-cache-" + id); del("gq-full-" + id);
-  put("gq-outbox", get("gq-outbox", []).filter(x => x.child_id !== id));
+  dropCopy(id); del("gq-full-" + id);
+  setOutbox(outbox().filter(x => x.child_id !== id));
   children = children.filter(c => c.id !== id); put("gq-children", children);
 }
 export async function deleteChild(id) {

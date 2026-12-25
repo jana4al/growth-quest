@@ -125,7 +125,7 @@ label{font-weight:800}
 .q{margin-bottom:12px}.q label{display:block;margin-bottom:4px}
 .ed{display:grid;grid-template-columns:132px minmax(0,1fr) 100px 104px 64px 240px 64px 44px;gap:6px;align-items:center;margin-bottom:8px}
 .ed.r{grid-template-columns:minmax(0,1fr) 90px 44px}
-.ed button{padding:0;width:44px}
+.ed button{padding:0;width:44px}.ed .two{display:grid;gap:4px}.ed .two input{width:100%}.ed .sub{font-size:14px;min-height:36px;padding-top:4px;padding-bottom:4px}.ask2{background:var(--coral)!important;border-color:var(--coral)!important;color:#fff!important}.ed .ask2{font-size:12px}.offT{margin:4px 0;min-height:40px;font-weight:400;flex-wrap:nowrap}
 .ed .mk{display:flex;align-items:center;gap:4px;font-size:13px}
 .edh{font-size:13px;color:var(--mute);font-weight:800}
 .dw{display:flex;gap:3px}.dw button{flex:1 1 0;min-width:0;min-height:40px;padding:0;border-radius:10px;font-size:14px}
@@ -239,7 +239,7 @@ body.nokid #parentBody>:not(#family):not(#acctRow),body.nokid nav{display:none}
 .noteCard{color:#17203a;border-radius:18px;padding:14px 16px;margin:0 0 12px;border-inline-start:8px solid var(--sun)}.noteCard.w1{border-color:#13a38a}.noteCard p{margin:0;font-size:18px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}.noteCard .nf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.noteCard small{font-size:14px}
 .envCard{display:flex;gap:14px;align-items:center;width:100%;text-align:start;background:#fff;color:#17203a;border:3px solid var(--coral);border-radius:18px;padding:12px 16px;margin:0 0 10px;font-weight:400}.envCard>span:first-child{font-size:44px;line-height:1;animation:wig 1.6s ease-in-out infinite}.envCard b{display:block;font:800 20px/1.2 "Baloo 2",sans-serif}
 #cheer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 30%,#fff6cf,#ffd95a 70%);color:#17203a;overflow:auto}#cheer[open]{display:grid;place-items:center}
-.letter{position:relative;text-align:center;max-width:640px;width:100%}.letter h2{font-size:clamp(28px,6vw,44px)}.letter .note{color:#17203a;font-size:16px;margin:18px 0 0}.env{all:unset;cursor:pointer;font-size:clamp(110px,30vw,190px);line-height:1.1;animation:wig 1.6s ease-in-out infinite}.env:focus-visible{outline:4px solid #17203a;border-radius:24px}
+.letter button.sun[data-c=party]{margin-top:18px}.letter{position:relative;text-align:center;max-width:640px;width:100%}.letter h2{font-size:clamp(28px,6vw,44px)}.letter .note{color:#17203a;font-size:16px;margin:18px 0 0}.env{all:unset;cursor:pointer;font-size:clamp(110px,30vw,190px);line-height:1.1;animation:wig 1.6s ease-in-out infinite}.env:focus-visible{outline:4px solid #17203a;border-radius:24px}
 .letter blockquote{margin:16px 0;padding:22px;background:#fff;border-radius:22px;box-shadow:0 8px 24px #17203a22;font:800 clamp(22px,4.6vw,32px)/1.3 "Baloo 2",sans-serif;overflow-wrap:anywhere;animation:pop .5s ease-out}.letter button:not(.env){background:#fff;color:#17203a}.letter button.sun:not(.env){background:#17203a;color:#fff;font-size:22px;padding:12px 28px}.letter .likes{justify-content:center;margin:8px 0 18px}.bigG{font-size:30px;padding:4px 22px;background:#17203a;color:#ffc93c}.big3{font-size:64px;line-height:1;margin:0}.from{font-weight:700;margin:6px 0 0}
 .conf{position:fixed;inset:0;overflow:hidden;pointer-events:none}.conf i{position:absolute;top:-24px;width:12px;height:16px;animation:fall var(--t) ease-in var(--d) both}
 @keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}@keyframes wig{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-9deg)}80%{transform:rotate(9deg)}90%{transform:rotate(-5deg)}}@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:none;opacity:1}}
@@ -331,6 +331,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
   <h2 id="dayTitle" style="margin:0">Today</h2>
   <div class="row"><button class="sm" id="prevD" aria-label="Previous day">‹</button><button class="sm" id="todayD">Today</button><button class="sm" id="nextD" aria-label="Next day">›</button></div>
  </div>
+ <p class="fb y" id="offLine" style="margin:0 0 10px" hidden></p>
  <div class="row" style="justify-content:space-between"><span id="dayDone" class="tag"></span><span id="dayPts" class="tag"></span></div>
  <div class="prog"><i id="dayBar" style="width:0"></i></div>
  <p class="tag" id="ownLine" style="margin:-8px 0 12px"></p>
@@ -463,6 +464,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
  <form class="box" id="pinGate" hidden><h2>Parents only</h2><p class="note" style="margin-top:0">Enter the parent PIN to switch to parent mode.</p><div class="q"><label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></div><button class="go">Open settings</button> <span class="tag" id="pinErr"></span></form>
  <div id="parentBody">
  <div class="box" id="approvals" style="margin-bottom:20px"></div>
+ <div class="box" id="dayoff" style="margin-bottom:20px"></div>
  <div class="box" id="setup" style="margin-bottom:20px" hidden></div>
  <div class="box" id="family" style="margin-bottom:20px">
   <h2>Children and devices</h2>
@@ -497,7 +499,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
     <div class="q" style="flex:0 1 130px"><label for="pGoal">Stars a week</label><input id="pGoal" type="number" min="1"></div>
     <div class="q" style="flex:1 1 200px"><label for="pTreat">Weekly treat</label><input id="pTreat" maxlength="80"></div>
    </div>
-   <p class="note">One longer screen time a week, plus a short one if needed, or your own rule. Screens unlock when today's must-dos are ticked.</p>
+   <p class="note">One longer screen time a week, plus a short one if needed, or your own rule. Screens unlock when you say yes to today's must-dos.</p>
   </div>
   <div class="box">
    <h2>Write to him</h2>
@@ -518,7 +520,7 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
  <div class="box" style="margin-top:20px">
   <h2>Habits ready to graduate</h2>
   <div id="grads"></div>
-  <p class="note">A routine done on 90% of its days for 6 weeks, at least 80% of them on his own, is becoming automatic. Graduate it: it stops paying stars, still counts toward good days, and you can add a new routine. Habits take about 2 months on average.</p>
+  <p class="note">A routine done on 90% of its days for 6 weeks, at least 80% of them on his own, is becoming automatic. For a routine once or twice a week, the app looks at 12 weeks. Graduate it: it stops paying stars, still counts toward good days, and you can add a new routine. Habits take about 2 months on average.</p>
  </div>
  <div class="box" style="margin-top:20px">
   <h2>Schedule</h2>

@@ -360,7 +360,7 @@ export const STORIES=[
  "T. rex was as long as a school bus and heavier than most elephants. Its biggest teeth were about 12 inches long, if you count the root. That is as long as your ruler!",
  "But look at its arms. They were only about 3 feet long. T. rex could not touch its own mouth. It could not scratch its nose or clap its hands.",
  "What were the arms for? Scientists do not agree. They were small, but they were very strong. Maybe they held on to food. Maybe they helped T. rex get up from a nap. No one knows yet.",
- "Here is a surprise about time. You may have seen a picture of T. rex next to Stegosaurus, the one with plates on its back. That picture is wrong. Stegosaurus was gone more than 80 million years before T. rex was born.",
+ "Here is a surprise about time. You may have seen a picture of T. rex next to Stegosaurus, the one with plates on its back. That picture is wrong. Stegosaurus was gone about 80 million years before T. rex was born.",
  "In fact, T. rex lived closer in time to you than to Stegosaurus. And some of its small dinosaur cousins never fully left. We call them birds. So the next time you see a chicken, be polite."],
  w:{root:"the part of a tooth that you can't see",cousins:"family members who are not brothers or sisters",million:"a thousand thousands"},
  q:[["find","About how long were the arms of T. rex?","3 feet","12 inches","20 feet",1],
