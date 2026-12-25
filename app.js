@@ -28,7 +28,7 @@ const VOICES=[
  ["Teacher","Sleep is when your brain saves what you learned. Lights out on time is part of studying."]];
 const PRAISE=["You did it even though it was boring. That's discipline.","You kept your promise to yourself.","Done. That's how habits get built.","You stuck with it. Nice effort.","Step by step. That's how it's done."];
 const MWF="w:1,3,5",TTSS="w:0,2,4,6",SCHOOLNIGHT="w:0,1,2,3,4";
-let asking="",typed="",rmNote="";const quizTyped={};
+const SENT=3;let asking="",typed="",rmNote="",sentKind="all",sentMore=SENT;const quizTyped={};
 const REASONS=["Almost! One part is left.","Let's do it together.","I haven't seen it yet. Show me."];
 const RREASONS=["Let's plan it for the weekend.","Not today. Ask me tomorrow.","Let's talk about it first."];
 let S=DEF(),events=[],role="local",kids=[],childId=null,cur=new Date();
@@ -141,11 +141,18 @@ function render(){
  mb.innerHTML=!hasPin()?`<span>Child mode is off: anyone can change everything.</span><button class="sm" id="mbSet">Set a parent PIN</button>`:parent?`<span>Parent mode</span><button class="sm" id="mbLock">Lock (child mode)</button>`:`<span>${esc(S.name||"Explorer")}'s mode</span><button class="sm" id="mbPar">Parent</button>`;
  $("pinRemember").checked=remembered();
  $("rewards").innerHTML=S.rewards.map(r=>`<div class="item"><b>${esc(r.t)}</b><div class="row" style="justify-content:space-between"><span class="cost">${esc(r.c)} ★</span><button class="sm ${S.pts>=r.c?"go":""}" data-r="${esc(r.id)}" ${S.pts>=r.c?"":"disabled"}>${S.pts>=r.c?(kid()?"Ask for it":"Get it"):"Need "+(r.c-S.pts)}</button></div></div>`).join("");
- // notes a parent sent in the last 7 days
- const sent=S.notes.filter(n=>n.id&&!n.gone&&now-n.ts<7*864e5),sentToday=sent.filter(n=>key(new Date(n.ts))==key(now));
+ // notes a parent sent in the last year, newest first: three at first, then ten more at a time. Older ones stay saved
+ const sent=S.notes.filter(n=>n.id&&!n.gone&&now-n.ts<365*864e5),sentToday=sent.filter(n=>key(new Date(n.ts))==key(now)),
+  picked=sent.filter(n=>sentKind=="all"||!!n.m==(sentKind=="msg")),shown=picked.slice(0,sentMore);
  const rmAsk=sum=>`<span class="row">${sum?`<button type="button" class="sm go" data-rm="1">Remove, take back ${sum} ★</button><button type="button" class="sm" data-rm="0">Remove, he keeps ${sum} ★</button>`:`<button type="button" class="sm go" data-rm="1">Yes, remove</button>`}<button type="button" class="sm" data-rmask="">Back</button></span>`;
  const sumOf=a=>a.reduce((x,n)=>x+(n.p||0),0);
- $("sentNotes").innerHTML=sent.length?`<h3 style="margin-top:18px">Notes you sent</h3>`+sent.map(n=>`<div class="req"><span><span class="kind${n.m?" msg":""}">${n.m?"💬 Message":"🌟 Praise"}</span><br><b>${esc(n.t)}</b>${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}<br><span class="tag">${new Date(n.ts).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit",hour12:true})}${n.r!=null?` · <b>He sent back ${replies(n)[n.r].join(" ")}</b>`:n.seen?` · ${n.m?"✓":"🎉"} He opened it`:unread(S).includes(n)?" · 💌 Not opened yet":""}</span></span>${rmNote==n.id?rmAsk(n.p||0):`<button type="button" class="sm" data-rmask="${esc(n.id)}">Remove</button>`}</div>`).join("")+(sentToday.length>1?`<div class="req"><span><b>${sentToday.length} notes today</b></span>${rmNote=="today"?rmAsk(sumOf(sentToday)):`<button type="button" class="sm" data-rmask="today">Clear today's notes</button>`}</div>`:""):"";
+ const sentDay=ts=>{const d=new Date(ts),k=key(d);return k==key(now)?"Today":k==key(addD(now,-1))?"Yesterday":d.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric",...(d.getFullYear()!=now.getFullYear()?{year:"numeric"}:{})})};let sentHead="";
+ $("sentNotes").innerHTML=sent.length?`<h3 style="margin-top:18px">Notes you sent</h3>`
+  +(sent.length>SENT?`<div class="row pickKind" role="group" aria-label="Which notes to show">${[["all","All"],["praise","🌟 Praise"],["msg","💬 Message"]].map(([k,t])=>`<button type="button" class="sm" data-show="${k}" aria-pressed="${sentKind==k}">${t}</button>`).join("")}</div>`:"")
+  +(shown.map(n=>{const h=sentDay(n.ts),head=h!=sentHead?`<p class="dayHead">${h}</p>`:"";sentHead=h;
+   return head+`<div class="req"><span><span class="kind${n.m?" msg":""}">${n.m?"💬 Message":"🌟 Praise"}</span><br><b>${esc(n.t)}</b>${n.p?` <span class="gift">+${esc(n.p)} ★</span>`:""}<br><span class="tag">${new Date(n.ts).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit",hour12:true})}${n.r!=null?` · <b>He sent back ${replies(n)[n.r].join(" ")}</b>`:n.seen?` · ${n.m?"✓":"🎉"} He opened it`:unread(S).includes(n)?" · 💌 Not opened yet":""}</span></span>${rmNote==n.id?rmAsk(n.p||0):`<button type="button" class="sm" data-rmask="${esc(n.id)}">Remove</button>`}</div>`}).join("")||`<p class="note">None of this kind in the last year.</p>`)
+  +(picked.length>SENT?`<div class="row" style="margin:10px 0">${picked.length>shown.length?`<button type="button" class="sm go" data-more="1">Show ${Math.min(10,picked.length-shown.length)} more</button>`:""}${sentMore>SENT?`<button type="button" class="sm" data-more="0">Show less</button>`:""}<span class="tag">${shown.length} of ${picked.length}</span></div>`:"")
+  +(sentKind=="all"&&sentToday.length>1?`<div class="req"><span><b>${sentToday.length} notes today</b></span>${rmNote=="today"?rmAsk(sumOf(sentToday)):`<button type="button" class="sm" data-rmask="today">Clear today's notes</button>`}</div>`:""):"";
  // growth
  const wk={mind:0,body:0,heart:0,home:0,money:0};
  for(let i=0;i<7;i++){const x=addD(now,-i),dd=S.done[key(x)]||[];S.tasks.forEach(t=>{if(dd.includes(t.id))wk[t.area]=(wk[t.area]||0)+1})}
@@ -307,6 +314,8 @@ $("nKind").onclick=e=>{const b=e.target.closest("[data-k]");if(b)setKind(b.datas
 $("sendNote").onclick=()=>{micOff();const t=$("nText").value.trim(),msg=kind=="msg";if(!t){toast(msg?"Write your message first":"Write what you noticed first");return}const p=msg?0:Math.max(0,Math.floor(+$("nPts").value||0));
  $("nText").value="";$("nPts").value=0;toast(msg?"Message sent":p?`Praise sent with +${p} ★`:"Praise sent");dispatch("note",msg?{t,k:"msg"}:{t,p})};
 $("sentNotes").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.show){sentKind=b.dataset.show;sentMore=SENT;rmNote="";render();return}
+ if(b.dataset.more){const less=b.dataset.more=="0";sentMore=less?SENT:sentMore+10;rmNote="";render();if(less)$("sentNotes").scrollIntoView({block:"start"});return}
  if(b.dataset.rmask!==undefined){rmNote=b.dataset.rmask;render();return}
  const today=key(new Date()),ns=S.notes.filter(n=>n.id&&!n.gone&&(rmNote=="today"?key(new Date(n.ts))==today:n.id==rmNote)),sum=ns.reduce((a,n)=>a+(n.p||0),0),stars=b.dataset.rm=="1";
  if(stars&&S.pts<sum){toast(`He has only ${S.pts} ★ left. Remove the note and let him keep the stars.`);return}

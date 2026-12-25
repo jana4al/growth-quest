@@ -31,6 +31,6 @@ export function check(){if(!api)return;if(!api.kid()){if(now)shut();return}
 // from the card on Today
 export const openNext=msg=>{const n=unread(api.state()).find(n=>!!n.m==msg);if(n&&!now)envelope(n)};
 // all the praise he opened, newest first
-export function wall(S,kid){const wait=new Set(unread(S).map(n=>n.id)),all=S.notes.filter(n=>!n.gone&&!n.m&&!(kid&&wait.has(n.id)));if(!all.length)return "";
+export function wall(S,kid){const wait=new Set(unread(S).map(n=>n.id)),all=S.notes.filter(n=>!n.gone&&!n.m&&!(kid&&wait.has(n.id))).slice(0,60);if(!all.length)return "";
  const card=(n,i)=>`<li class="w${i%4}"><p>${esc(n.t)}</p><small>${new Date(n.ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})}${n.p?` · +${esc(n.p)} ★`:""}</small></li>`;
  return `<h2>🌟 My proud wall</h2><p class="note">Good things Mom and Dad noticed. On a hard day, read them again.</p><ul class="wall">${all.slice(0,6).map(card).join("")}</ul>${all.length>6?`<details class="how2"><summary>All ${all.length} notes</summary><ul class="wall">${all.slice(6).map(card).join("")}</ul></details>`:""}`}

@@ -251,8 +251,8 @@ export function apply(S,e){
  case "withdraw":{const a=Math.min(num(p.a),S.save);if(!a)break;S.save-=a;S.pts+=a;addLog(S,ts,"Took from save jar",a);break}
  case "use_give":if(S.give>=100){S.give-=100;addLog(S,ts,"Give jar: good deed chosen",0)}break;
  case "interest":{if(bad(p.week)||S.intWeek==p.week||S.save<1)break;const i=Math.ceil(S.save*.1);S.save+=i;S.intWeek=p.week;addLog(S,ts,"Save jar interest",i);break}
- case "note":{const t=String(p.t||"");if(!t)break;const m=p.k=="msg",n={id:e.id,ts,t,p:m?0:num(p.p),...(m?{m:1}:{}),...S.opened[e.id]};let a=0,b=0;
-  S.notes=[n,...S.notes].filter(x=>x.m?++a<=30:++b<=60);earn(S,n.p);addLog(S,ts,noteLog(n),n.p);break} // counted apart, so messages never push praise off his wall
+ case "note":{const t=String(p.t||"");if(!t)break;const m=p.k=="msg",n={id:e.id,ts,t,p:m?0:num(p.p),...(m?{m:1}:{}),...S.opened[e.id]};
+  S.notes.unshift(n);earn(S,n.p);addLog(S,ts,noteLog(n),n.p);break} // all of them stay, so a yearly archive can be built later
  // take notes back: with their stars, or hide the words and leave him the stars
  case "unnote":{const ns=S.notes.filter(n=>n.id&&!n.gone&&Array.isArray(p.ids)&&p.ids.includes(n.id)),sum=ns.reduce((a,n)=>a+num(n.p),0);
   if(!ns.length||(p.stars&&S.pts<sum))break;
