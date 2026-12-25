@@ -20,7 +20,7 @@ export function mic(btn,box,help){let rec=null,timer=0,broken=false;
    else if(e.error=="network"){stop();say("Voice needs the internet. You can type the note.")}
    else if(e.error=="not-allowed")useKeys("The microphone is not allowed for this app.");
    else if(e.error!="aborted")useKeys("Voice does not work in this app on this device.")};
-  r.onend=()=>{if(rec!=r)return;off();btn.disabled=false;say(heard?"Check the words, then tap Send note.":"I didn't hear anything. Tap the button and try again.")};
+  r.onend=()=>{if(rec!=r)return;off();btn.disabled=false;say(heard?"Check the words, then send it.":"I didn't hear anything. Tap the button and try again.")};
   rec=r;btn.textContent="⏹ Stop";btn.setAttribute("aria-pressed","true");say("Listening… speak now.");
   timer=setTimeout(()=>{if(rec==r&&!heard)useKeys("No words came through.")},12000);
   try{r.start()}catch(e){useKeys("Voice does not work in this app on this device.")}};

@@ -114,7 +114,10 @@ function mathsOnly(S){
 // ---------- notes from a parent ----------
 // notes sent before envelopes existed count as opened
 const CHEER_FROM=Date.parse("2026-12-23T12:45:00Z");
-export const REPLY=[["❤️","Thank you"],["🤗","A hug"],["😊","I feel proud"]];
+// two kinds: praise (envelope, confetti, stars, the proud wall) and a plain message (m:1), which never carries stars
+export const REPLY=[["❤️","Thank you"],["🤗","A hug"],["😊","I feel proud"]],MSGREPLY=[["👍","OK, got it"],["❤️","Love you"],["🙋","Let's talk"]],TALK=2;
+export const replies=n=>n.m?MSGREPLY:REPLY;
+const noteLog=n=>(n.m?"Message: ":"Note: ")+n.t;
 export const unread=S=>S.notes.filter(n=>n.id&&!n.gone&&!n.seen&&n.ts>=CHEER_FROM).reverse();
 // he opened a note, and maybe sent something back. If his clock is slow this can come before the note, so it waits in S.opened
 function noteResult(S,p){if(typeof p.id!="string")return;const n=S.notes.find(n=>n.id==p.id),o=n||(S.opened[p.id]=S.opened[p.id]||{});o.seen=1;if(Number.isInteger(p.r)&&REPLY[p.r])o.r=p.r}
@@ -238,7 +241,7 @@ export function apply(S,e){
  case "buy":{const r=find(S.rewards,p.reward);if(!r||S.pts<r.c)break;S.pts-=num(r.c);if(S.dream==r.id)S.dream="";addLog(S,ts,"Reward: "+r.t,-r.c);break}
  case "cancel_req":{const q=find(S.req,p.req);if(!q)break;S.req=S.req.filter(x=>x!=q);if(q.type=="reward"){S.pts+=q.c;addLog(S,ts,"Cancelled: "+q.t,q.c)}break}
  case "treated":if(!bad(p.week))S.treated[p.week]=1;break;
- case "heard":if(!bad(p.day))S.heard[p.day]=1;break;
+ case "heard":if(p.note){const n=find(S.notes,p.note);if(n)n.talked=1}else if(!bad(p.day))S.heard[p.day]=1;break;
  case "decide":{const q=find(S.req,p.req);if(!q)break;S.req=S.req.filter(x=>x!=q);
   S.answers.unshift({ts,type:q.type,t:q.t,ok:!!p.ok,note:String(p.note||"").slice(0,120)});S.answers=S.answers.slice(0,20);
   if(q.type=="reward"){if(p.ok){if(find(S.rewards,S.dream)?.t==q.t)S.dream="";addLog(S,ts,"Reward approved: "+q.t,0)}else{S.pts+=q.c;addLog(S,ts,"Not yet: "+q.t+" (stars back)",q.c)}}
@@ -248,11 +251,12 @@ export function apply(S,e){
  case "withdraw":{const a=Math.min(num(p.a),S.save);if(!a)break;S.save-=a;S.pts+=a;addLog(S,ts,"Took from save jar",a);break}
  case "use_give":if(S.give>=100){S.give-=100;addLog(S,ts,"Give jar: good deed chosen",0)}break;
  case "interest":{if(bad(p.week)||S.intWeek==p.week||S.save<1)break;const i=Math.ceil(S.save*.1);S.save+=i;S.intWeek=p.week;addLog(S,ts,"Save jar interest",i);break}
- case "note":{const t=String(p.t||"");if(!t)break;S.notes.unshift({id:e.id,ts,t,p:num(p.p),...S.opened[e.id]});S.notes=S.notes.slice(0,60);earn(S,num(p.p));addLog(S,ts,"Note: "+t,num(p.p));break}
+ case "note":{const t=String(p.t||"");if(!t)break;const m=p.k=="msg",n={id:e.id,ts,t,p:m?0:num(p.p),...(m?{m:1}:{}),...S.opened[e.id]};let a=0,b=0;
+  S.notes=[n,...S.notes].filter(x=>x.m?++a<=30:++b<=60);earn(S,n.p);addLog(S,ts,noteLog(n),n.p);break} // counted apart, so messages never push praise off his wall
  // take notes back: with their stars, or hide the words and leave him the stars
  case "unnote":{const ns=S.notes.filter(n=>n.id&&!n.gone&&Array.isArray(p.ids)&&p.ids.includes(n.id)),sum=ns.reduce((a,n)=>a+num(n.p),0);
   if(!ns.length||(p.stars&&S.pts<sum))break;
-  for(const n of ns){const i=S.log.findIndex(l=>l.ts==n.ts&&l.t=="Note: "+n.t);
+  for(const n of ns){const i=S.log.findIndex(l=>l.ts==n.ts&&l.t==noteLog(n));
    if(p.stars||!n.p){S.notes=S.notes.filter(x=>x!=n);if(i>=0)S.log.splice(i,1)}
    else{n.gone=1;if(i>=0)S.log[i].t="Stars from Mom or Dad"}}
   if(p.stars)earn(S,-sum);break}

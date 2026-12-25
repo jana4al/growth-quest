@@ -23,7 +23,7 @@ With sync, a parent signs in with email and password, adds each child, and gets 
 - `lab.js`, `maths.js`, `grade2.js`: the math lab (a friend he names, fifteen games, 38 skills of US 2nd grade, a daily mission, the parent report) and the questions and answers behind it
 - `read.js`, `stories.js`: the Stories page (one new story a day, four questions, a report for parents) and the 38 stories
 - `world.js`, `topics.js`: My World, general knowledge (one new topic a day in six areas, old facts asked again after 3, 7 and 30 days, cards that turn gold, a report for parents) and the 30 topics
-- `cheer.js`: opening a note from a parent (envelope, confetti, an answer back) and the proud wall
+- `cheer.js`: opening a note from a parent, praise (envelope, confetti, stars, the proud wall) or a plain message (calm, no stars), and his answer back
 - `mic.js`: speak a note instead of typing it (uses the browser's own voice typing, with the keyboard mic as backup)
 - `supabase/setup.sql`: tables and access rules
 - `vendor/supabase.js`: supabase-js 2.121.0, bundled
