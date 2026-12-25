@@ -175,6 +175,9 @@ details.panel ol{margin:8px 0;padding-inline-start:22px}
 .how{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-weight:700}.how .own{margin:0}
 #goals{margin-bottom:14px}.goal{margin-bottom:8px}.goal .prog{margin:6px 0 4px}.goal .prog i{background:var(--sun)}.goal .note{margin:0}
 .dreamPick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}.dreamPick select{width:auto;max-width:100%}
+/* until we know who is using this device, show neither the child's nor the parent's page */
+body[data-role=boot]{background:var(--sky)}body[data-role=boot]>:not(#boot){display:none!important}body:not([data-role=boot])>#boot{display:none}
+#boot{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--sky);color:#fff}#boot b{font:800 40px/1.2 "Baloo 2",sans-serif}#boot .slow{opacity:0;max-width:320px;animation:slow .3s 12s forwards}@keyframes slow{to{opacity:1}}
 body[data-role=parent] #navParent{order:-1}
 .gift{display:inline-block;background:var(--sun);color:#17203a;border-radius:999px;padding:1px 10px;font-weight:800;white-space:nowrap}
 body.nokid #parentBody>:not(#family):not(#acctRow),body.nokid nav{display:none}
@@ -263,7 +266,8 @@ body:not([data-role=parent]) #family,body[data-role=parent] #pinCard{display:non
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body data-role="boot">
+<div id="boot" role="status"><div><b>Growth Quest</b><p>Opening…</p><p class="slow">This is taking long. Check the internet, then close the app and open it again.</p></div></div>
 <div id="auth" hidden>
  <div class="card">
   <h1>Growth Quest</h1>
