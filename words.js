@@ -8,6 +8,7 @@ export function setWords(o){
  who=["she","they"].includes(o?.who)?o.who:"he";
  const g=cleanGrown(o?.grown).split(/\s*,\s*|\s+(?:and|or)\s+/i).map(x=>x.trim()).filter(Boolean).slice(0,4);
  grown=g.length?g:["Mom","Dad"]}
+export const names=()=>[...grown]; // each grown-up, to sign a note
 const join=w=>grown.length<2?grown[0]:grown.slice(0,-1).join(", ")+" "+w+" "+grown.at(-1);
 const cap=(from,to)=>/^[A-Z]/.test(from)?to[0].toUpperCase()+to.slice(1):to;
 // he wants -> they want

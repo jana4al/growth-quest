@@ -199,7 +199,7 @@ export const newPassword = async p => ok(await sb.auth.updateUser({password: p})
 export async function signOut() {
   await sb.auth.signOut({scope: "local"});
   del(loginKey());                                             // also when the server could not be told
-  for (const k of Object.keys(localStorage)) if (/^gq-(cache-|full-|child|children|device-child|outbox)/.test(k)) del(k);
+  for (const k of Object.keys(localStorage)) if (/^gq-(cache-|full-|child|children|device-child|outbox|me$)/.test(k)) del(k);
   rowsFor = null;
 }
 export async function pair(code) {
