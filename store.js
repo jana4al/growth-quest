@@ -9,7 +9,7 @@ const del = k => { try { localStorage.removeItem(k); } catch (e) {} };
 export const newId = () => crypto.randomUUID ? crypto.randomUUID()
   : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 
-let sb, on, role = "local", children = [], childId = null, email = "", channel, sending = null, pairing = false;
+let sb, on, role = "local", children = [], childId = null, email = "", me = "", channel, sending = null, pairing = false;
 
 function localEvents() {
   let ev = get("gq-events", null);
@@ -30,7 +30,7 @@ function emit() {
   on.onEvents([...seen.values()].map(e => ({id: e.id, role: e.role, type: e.type, payload: e.payload, ts: Date.parse(e.ts), at: Date.parse(e.created_at || e.ts),
     seq: e.created_at ? Date.parse(e.created_at) : 1e15 + Date.parse(e.ts)})));
 }
-const session = () => on.onSession({role, children, childId, email});
+const session = () => on.onSession({role, children, childId, email, me});
 
 export async function add(e) {
   if (!cloud) { const ev = localEvents(); ev.push(e); put("gq-events", ev); on.onStatus("Saved on this device."); return; }
@@ -95,6 +95,7 @@ async function watch() {
 async function route(s) {
   if (pairing) return;
   if (!s) { role = "none"; childId = null; children = []; session(); return watch(); }
+  me = s.user.id;
   if (s.user.is_anonymous) {                                   // a child's device
     const {data, error} = await sb.from("devices").select("child_id").eq("user_id", s.user.id);
     childId = error ? get("gq-device-child", null) : data[0]?.child_id || null;
@@ -172,5 +173,5 @@ export async function addChild(name, avatar, age) {
   session(); await watch();
 }
 export const createCode = async id => ok(await sb.rpc("create_code", {cid: id}));
-export const devices = async () => ok(await sb.from("devices").select("user_id,child_id"));
+export const devices = async () => ok(await sb.from("devices").select("user_id,child_id,created_at").order("created_at"));
 export const removeDevice = async uid => ok(await sb.from("devices").delete().eq("user_id", uid));

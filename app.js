@@ -380,7 +380,7 @@ $("authForm").onsubmit=tryDo(()=>store.signIn($("aEmail").value.trim(),$("aPass"
 $("aUp").onclick=tryDo(async()=>{if(!$("authForm").reportValidity())return;if(!await store.signUp($("aEmail").value.trim(),$("aPass").value))aErr("Check your email to confirm, then sign in.")});
 $("aReset").onclick=tryDo(async()=>{const em=$("aEmail").value.trim();if(!em){aErr("Type your email first.");return}await store.reset(em);aErr("Check your email for a reset link.")});
 $("passForm").onsubmit=tryDo(async()=>{await store.newPassword($("aNew").value);$("aNew").value="";recovering=false;$("auth").hidden=role!="none";toast("New password saved. Use it in the app too.")});
-$("codeForm").onsubmit=tryDo(async()=>{const c=$("aCode").value.replace(/\D/g,"");if(c.length!=6){aErr("Type the 6 numbers.");return}await store.pair(c);$("aCode").value=""});
+$("codeForm").onsubmit=tryDo(async()=>{const c=$("aCode").value.replace(/\D/g,"");if(c.length!=6){aErr("Type the 6 numbers.");return}joined=true;await store.pair(c);$("aCode").value=""});
 $("signOut").onclick=()=>store.signOut();
 
 const say=m=>toast(m);
@@ -388,13 +388,26 @@ $("addKid").onsubmit=tryDo(async()=>{const n=$("kName").value.trim();if(!n)retur
 $("kidList").onclick=tryDo(async e=>{const sw=e.target.closest("[data-kid]"),code=e.target.closest("[data-code]"),rm=e.target.closest("[data-dev]");
  if(sw)await store.selectChild(sw.dataset.kid);
  if(code){const c=await store.createCode(code.dataset.code);$("codeOut").hidden=false;$("codeOut").innerHTML=`On the child's device, tap <b>I'm a child</b> and type<div class="mq">${esc(c)}</div>Works once, for 10 minutes.`}
- if(rm){if(rm.dataset.sure){await store.removeDevice(rm.dataset.dev);await renderKids();say("Device disconnected")}else{rm.dataset.sure=1;rm.textContent="Tap again to disconnect"}}},say);
-async function renderKids(){if(role!="parent")return;let devs=[];try{devs=await store.devices()}catch(e){}
- $("kidList").innerHTML=kids.map(k=>`<div class="req"><span><b>${esc(k.avatar)} ${esc(k.name)}</b>${k.id==childId?' <span class="tag">showing now</span>':""}<br><span class="tag">${devs.filter(d=>d.child_id==k.id).length} device(s) connected</span></span><span class="row">${k.id==childId?"":`<button class="sm" data-kid="${esc(k.id)}">Show</button>`}<button class="sm go" data-code="${esc(k.id)}">Get code</button>${devs.filter(d=>d.child_id==k.id).map((d,i)=>`<button class="sm" data-dev="${esc(d.user_id)}">Disconnect ${i+1}</button>`).join("")}</span></div>`).join("")||`<p class="note">Add your child, then get a code for the child's device.</p>`}
+ if(rm){if(rm.dataset.sure){await store.removeDevice(rm.dataset.dev);await renderKids();say("Device disconnected. His stars and notes are safe.")}else{rm.dataset.sure=1;rm.textContent="Tap again to disconnect"}}},say);
+let devs=[];
+async function renderKids(){if(role!="parent")return;try{devs=await store.devices()}catch(e){devs=[]}drawKids()}
+const dayWord=k=>{const now=new Date();return k==key(now)?"today":k==key(addD(now,-1))?"yesterday":new Date(k+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric",...(k.slice(0,4)!=now.getFullYear()?{year:"numeric"}:{})})};
+// what each device said about itself is only known for the child on the screen
+function drawKids(){if(role!="parent")return;
+ const row=d=>{const x=d.child_id==childId?S.devices[d.user_id]:null,old=x&&x.day<key(addD(new Date(),-30));
+  return `<div class="dev"><span><b>${x?esc(x.kind):"Device"}</b>${x?` <span class="tag">${x.home?"Home Screen app":"in the browser"}</span>`:""}<br><span class="tag">Connected ${dayWord(key(new Date(d.created_at)))}${x?` · last used ${dayWord(x.day)}`:d.child_id==childId?" · name shows after the app is opened on it":""}${old?" · <b>maybe an old one</b>":""}</span></span><button class="sm" data-dev="${esc(d.user_id)}">Disconnect</button></div>`};
+ const h=kids.map(k=>{const mine=devs.filter(d=>d.child_id==k.id);return `<div class="req"><span><b>${esc(k.avatar)} ${esc(k.name)}</b>${k.id==childId?' <span class="tag">showing now</span>':""}<br><span class="tag">${mine.length} device${mine.length==1?"":"s"} connected</span></span><span class="row">${k.id==childId?"":`<button class="sm" data-kid="${esc(k.id)}">Show</button>`}<button class="sm go" data-code="${esc(k.id)}">Get code</button></span>${mine.map(row).join("")}</div>`}).join("")||`<p class="note">Add your child, then get a code for the child's device.</p>`;
+ if($("kidList")._h!==h){$("kidList")._h=h;$("kidList").innerHTML=h}} // unchanged: a "Tap again" button keeps waiting
+// on the child's device: say once a day what this device is
+let me="",said="",joined=false;
+function hello(){if(role!="child"||!childId||!me||document.hidden)return;const day=key(new Date()),u=navigator.userAgent,touch=navigator.maxTouchPoints>1;
+ const kind=/iPhone|iPod/.test(u)?"iPhone":/iPad/.test(u)||(/Macintosh/.test(u)&&touch)?"iPad":/Android/.test(u)?(/Mobile/.test(u)?"Android phone":"Android tablet"):/CrOS/.test(u)?"Chromebook":/Windows/.test(u)?"Windows computer":/Macintosh/.test(u)?"Mac":"Device";
+ const home=navigator.standalone||matchMedia("(display-mode: standalone)").matches?1:0,was=S.devices[me],now=me+childId+day;
+ if(!joined&&(said==now||(was&&was.day==day&&was.kind==kind&&was.home==home)))return;said=now;joined=false;dispatch("math",{lab:"device",id:me,kind,home,day})}
 
 function onSession(x){
  if((x.childId||null)!==childId){lab.leave();stories.leave();world.leave()}
- role=x.role;kids=x.children||[];childId=x.childId||null;parent=role=="parent"||(role=="local"&&remembered());
+ role=x.role;kids=x.children||[];childId=x.childId||null;me=x.me||"";said="";parent=role=="parent"||(role=="local"&&remembered());
  if(role=="none"&&$("auth").hidden)pick();$("auth").hidden=role!="none"&&!recovering;
  if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
  document.body.dataset.role=role;document.body.classList.toggle("nokid",role=="parent"&&!childId);
@@ -405,13 +418,13 @@ function onSession(x){
 lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p),focus:id=>dispatch("focus",{id,day:key(new Date())})});
 stories.init({el:$("stories"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
 world.init({el:$("worldBox"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});
-const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render()};
+const newDay=()=>{if(!document.hidden&&key(new Date())!=shownDay)render();hello()};
 setInterval(newDay,30000);document.addEventListener("visibilitychange",newDay);
 render();
 store.start({
  onSession,
  onRecovery(){recovering=true;$("auth").hidden=false;["who","authForm","codeForm"].forEach(x=>$(x).hidden=true);aErr("");$("passForm").hidden=false},
- onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,quiz:S.stump.filter(x=>x.reply!=null).length,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0),won:weekStars(S,new Date())>=S.weekGoal,back:S.notes.filter(n=>n.r!=null).length,read:S.notes.filter(n=>n.seen).length});
+ onEvents(list){const snap=()=>({had:events.length,redo:Object.keys(S.redo[key(new Date())]||{}).length,note:S.notes[0]?.ts||0,ans:S.answers[0]?.ts||0,quiz:S.stump.filter(x=>x.reply!=null).length,yes:Object.values(S.done).reduce((a,x)=>a+x.length,0),won:weekStars(S,new Date())>=S.weekGoal,back:S.notes.filter(n=>n.r!=null).length,read:S.notes.filter(n=>n.seen).length,dev:JSON.stringify(S.devices)});
   const was=snap();events=list;S=build(events);const is=snap();
   if(role=="child"&&was.had){const a=S.answers[0];
    if(is.redo>was.redo)toast("One came back. Look for ↻ on Today.");
@@ -421,7 +434,8 @@ store.start({
    else if(is.won&&!was.won)toast("🏆 You reached your weekly goal! "+S.treat+".");
    else if(is.yes>was.yes)toast("🎉 Mom or Dad said yes! You have "+S.pts+" ★.")}
   if(role=="parent"&&was.had){if(is.back>was.back)toast("He answered your note. Look under Notes you sent.");else if(is.read>was.read)toast("He opened your note!")}
-  gate();render()},
+  if(role=="parent"&&is.dev!=was.dev)renderKids(); // a device just connected or was used
+  gate();render();setTimeout(hello,0)},
  onStatus(m){$("saveState").textContent=m}
 });
 

@@ -62,7 +62,7 @@ const REWARDS=()=>[["Pick tonight's dinner",40],["Stay at the park 30 min longer
 const OLD_TASKS=new Set(["Bath, brush teeth, pyjamas", "Breakfast with family, no screens", "Brush teeth, wash, get dressed", "Call or visit a grandparent", "Chess class", "Chess review: write one thing I learned in class", "Chess: 3 puzzles with the thinking card", "English grammar class: ready on time", "English grammar revision: quiz myself on Monday's lesson, 15 min", "English grammar revision: quiz myself on Wednesday's lesson, 15 min", "Help cook a meal", "Homework, then tell 3 things I learned without looking", "Learn something new: project, museum or nature", "Lights out", "Math Pentathlon class", "Maths homework", "Maths sprint, 10 min", "New task", "One kind act", "Pack school bag and clothes for tomorrow", "Play outside: park, bike or sport, 60 min", "Play outside: run, bike, ball games", "Play outside: run, bike, ball games, 60 min", "Read in bed, my choice", "Set or clear the table", "Share 3 good things from today", "Slow chess game with Mom or Dad, then review", "Snack and free play, my choice", "Wake up and make my bed", "Practise my hard thing, 20 min, one focus", "Screens off, pack bag for tomorrow", "My house job (dishes, laundry, plants)", "Practise a skill: music, art, coding, 20 min", "One house job (dishes, laundry, plants)"]);
 const OLD_REWARDS=new Set([...REWARDS().map(r=>r.t),"Library or bookshop trip","30 min game or screen time","Choose the family movie","Stay up 30 min on Friday","New book of my choice","Big toy or game fund"]);
 const DEF=()=>({v:5,name:"",age:7,bed:"20:40",wake:"06:45",scrS:10,scrW:60,scrDay:6,pts:0,earned:0,lvl:0,save:0,give:0,good:{},
- tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Math",until:"",focus:"Say how I worked it out"},notes:[],opened:Object.create(null),req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{},lab:{},labDay:{},fix:{},stump:[],friend:null,skill:{},focus:null,read:{},world:{}});
+ tasks:TASKS(),rewards:REWARDS(),done:{},pending:{},redo:{},told:{},answers:[],heard:{},health:0,weekGoal:40,treat:"Choose the weekend family game",dream:"",treated:{},own:{},ownAsk:{},mood:{},log:[],refl:{},goals:{},hard:{what:"Math",until:"",focus:"Say how I worked it out"},notes:[],opened:Object.create(null),req:[],intWeek:"",weekPaid:{},math:{},chess:[],bolt:{},boltMaths:{},xpDay:{},lab:{},labDay:{},fix:{},stump:[],friend:null,skill:{},focus:null,read:{},world:{},devices:{}});
 function migrate(o){
  if(!o||typeof o!="object")return DEF();
  if((o.v||1)>=5)return Object.assign(DEF(),o);
@@ -121,6 +121,11 @@ const noteLog=n=>(n.m?"Message: ":"Note: ")+n.t;
 export const unread=S=>S.notes.filter(n=>n.id&&!n.gone&&!n.seen&&n.ts>=CHEER_FROM).reverse();
 // he opened a note, and maybe sent something back. If his clock is slow this can come before the note, so it waits in S.opened
 function noteResult(S,p){if(typeof p.id!="string")return;const n=S.notes.find(n=>n.id==p.id),o=n||(S.opened[p.id]=S.opened[p.id]||{});o.seen=1;if(Number.isInteger(p.r)&&REPLY[p.r])o.r=p.r}
+
+// ---------- his devices ----------
+// once a day his device says what it is, so a parent can tell the connected ones apart
+export const DEVICES=["iPad","iPhone","Android phone","Android tablet","Mac","Windows computer","Chromebook","Device"];
+function deviceSeen(S,p,ts){if(/^[0-9a-f-]{36}$/.test(p.id)&&DEVICES.includes(p.kind))S.devices[p.id]={kind:p.kind,home:p.home?1:0,day:p.day,ts}}
 
 // ---------- stories ----------
 // the story he read on this day, if any
@@ -200,7 +205,7 @@ export function apply(S,e){
  if(child&&!childMay.includes(e.type))return S;
  switch(e.type){
  case "import":{const n=migrate(JSON.parse(JSON.stringify(p.state)));if(p.state?.earned==null)n.earned=num(n.pts)+num(n.save)+num(n.give);n.rewards.forEach(r=>{if(r.t=="Big Lego or puzzle set fund"&&r.c==800)r.c=500});return (e.at||ts)>=HEALTH_FROM?addHealth(n):n}
- case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pin","pinH","pinSalt"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
+ case "reset":{const n=DEF();["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pin","pinH","pinSalt","devices"].forEach(f=>{if(S[f]!=null)n[f]=S[f]});return n}
  case "config":["name","age","bed","wake","scrS","scrW","scrDay","tasks","rewards","weekGoal","treat","pinH","pinSalt"].forEach(f=>{if(p[f]!==undefined)S[f]=p[f]});if(p.pinH)delete S.pin;break;
  case "tick":{const t=find(S.tasks,p.task);if(!t||stale(p.day))break;
   const has=list(S.done,p.day).includes(t.id),wait=list(S.pending,p.day).includes(t.id),drop=m=>put(m,p.day,list(m,p.day).filter(x=>x!=t.id));
@@ -225,7 +230,7 @@ export function apply(S,e){
  case "goal":if(p.dream!==undefined){S.dream=String(p.dream);break}if(!bad(p.week))S.goals[p.week]={goal:p.goal,when:p.when,then:p.then,done:!!p.done};break;
  case "refl":if(!bad(p.week)){if(!S.refl[p.week])addLog(S,ts,"Sunday talk together",0);S.refl[p.week]=p.o}break;
  case "hard":S.hard={what:p.what,until:p.until,focus:p.focus};break;
- case "math":if(p.lab){if(!stale(p.day))p.lab=="note"?child&&noteResult(S,p):p.lab=="read"?readResult(S,p,ts):p.lab=="world"?worldResult(S,p,ts):labResult(S,p,ts,e.id);break}
+ case "math":if(p.lab){if(!stale(p.day))p.lab=="note"?child&&noteResult(S,p):p.lab=="device"?child&&deviceSeen(S,p,ts):p.lab=="read"?readResult(S,p,ts):p.lab=="world"?worldResult(S,p,ts):labResult(S,p,ts,e.id);break}
   if(p.bolt){if(stale(p.day)||S.boltMaths[p.day])break;const total=Math.min(10,num(p.total)),right=Math.min(total,num(p.right));
    S.boltMaths[p.day]={right,total,unsure:Math.min(total,num(p.unsure)),missed:(Array.isArray(p.missed)?p.missed:[]).filter(x=>["adding","taking away","missing numbers","groups (times)"].includes(x)).slice(0,10)};
    addLog(S,ts,"Math mission: spotted "+right+" of "+total,0);break}
