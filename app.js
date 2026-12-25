@@ -369,10 +369,11 @@ $("bkLoad").onclick=()=>{try{const o=JSON.parse($("bkIn").value);if(!o||!Array.i
 if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 // ---------- accounts, child codes and sync ----------
 const aErr=m=>{$("aErr").hidden=!m;$("aErr").textContent=m||""};
-const nice=e=>{const m=(e&&e.message)||"";return /invalid login/i.test(m)?"Email or password is wrong.":/already registered/i.test(m)?"That email already has an account. Sign in instead.":/email not confirmed/i.test(m)?"Open the confirmation email first, then sign in.":/anonymous/i.test(m)?"Child codes are not switched on yet. In Supabase, allow anonymous sign-ins.":/fetch|network/i.test(m)?"No internet connection.":m||"Something went wrong."};
+const nice=e=>{const m=(e&&e.message)||"";return /invalid login/i.test(m)?"Email or password is wrong.":/already registered/i.test(m)?"That email already has an account. Sign in instead.":/email not confirmed/i.test(m)?"Open the confirmation email first, then sign in.":/anonymous/i.test(m)?"Child codes are not switched on yet. In Supabase, allow anonymous sign-ins.":/fetch|network|abort/i.test(m)?"No internet connection. Try again.":m||"Something went wrong."};
 const tryDo=(fn,show=aErr)=>async e=>{e&&e.preventDefault&&e.preventDefault();show("");try{await fn(e)}catch(x){show(nice(x))}};
 let recovering=false;
 const linkErr=new URLSearchParams(location.hash.slice(1)).get("error_description");
+const WHY={removed:"This device was disconnected. Ask Mom or Dad for a new code.",lost:"This device needs a new code. Ask Mom or Dad. Your stars are safe."};
 const pick=who=>{$("passForm").hidden=true;$("who").hidden=!!who;$("authForm").hidden=who!="parent";$("codeForm").hidden=who!="child";aErr("")};
 $("iParent").onclick=()=>pick("parent");$("iChild").onclick=()=>pick("child");
 document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>pick());
@@ -380,7 +381,7 @@ $("authForm").onsubmit=tryDo(()=>store.signIn($("aEmail").value.trim(),$("aPass"
 $("aUp").onclick=tryDo(async()=>{if(!$("authForm").reportValidity())return;if(!await store.signUp($("aEmail").value.trim(),$("aPass").value))aErr("Check your email to confirm, then sign in.")});
 $("aReset").onclick=tryDo(async()=>{const em=$("aEmail").value.trim();if(!em){aErr("Type your email first.");return}await store.reset(em);aErr("Check your email for a reset link.")});
 $("passForm").onsubmit=tryDo(async()=>{await store.newPassword($("aNew").value);$("aNew").value="";recovering=false;$("auth").hidden=role!="none";toast("New password saved. Use it in the app too.")});
-$("codeForm").onsubmit=tryDo(async()=>{const c=$("aCode").value.replace(/\D/g,"");if(c.length!=6){aErr("Type the 6 numbers.");return}joined=true;await store.pair(c);$("aCode").value=""});
+$("codeForm").onsubmit=tryDo(async()=>{const c=$("aCode").value.replace(/\D/g,"");if(c.length!=6){aErr("Type the 6 numbers.");return}const b=$("codeForm").querySelector("[type=submit]"),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent="Connecting…";joined=true;try{await store.pair(c);$("aCode").value=""}finally{b.disabled=false;b.textContent=t}});
 $("signOut").onclick=()=>store.signOut();
 
 const say=m=>toast(m);
@@ -405,15 +406,15 @@ function hello(){if(role!="child"||!childId||!me||document.hidden)return;const d
  const home=navigator.standalone||matchMedia("(display-mode: standalone)").matches?1:0,was=S.devices[me],now=me+childId+day;
  if(!joined&&(said==now||(was&&was.day==day&&was.kind==kind&&was.home==home)))return;said=now;joined=false;dispatch("math",{lab:"device",id:me,kind,home,day})}
 
-function onSession(x){
+function onSession(x){const was=role;
  if((x.childId||null)!==childId){lab.leave();stories.leave();world.leave()}
  role=x.role;kids=x.children||[];childId=x.childId||null;me=x.me||"";said="";parent=role=="parent"||(role=="local"&&remembered());
- if(role=="none"&&$("auth").hidden)pick();$("auth").hidden=role!="none"&&!recovering;
+ if(role=="none"&&($("auth").hidden||x.why)){pick(x.why?"child":undefined);if(x.why)aErr(WHY[x.why])}$("auth").hidden=role!="none"&&!recovering;
  if(role=="none"&&linkErr&&!onSession.told){onSession.told=1;pick("parent");aErr(linkErr+". Ask for a new link with Forgot password.")}
  document.body.dataset.role=role;document.body.classList.toggle("nokid",role=="parent"&&!childId);
  $("acct").textContent=role=="local"?"This device only: sync is not set up.":role=="parent"?"Signed in as "+x.email+".":"";
  $("signOut").hidden=role!="parent";
- if(role=="parent"){$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
+ if(role=="parent"){if(was!="parent")$("navParent").click();renderKids()}else if(document.querySelector("#parent.on,#why.on"))document.querySelector("[data-v=today]").click();
 }
 lab.init({el:$("lab"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p),focus:id=>dispatch("focus",{id,day:key(new Date())})});
 stories.init({el:$("stories"),state:()=>S,kid,tryOnly:()=>role=="parent",save:p=>dispatch("math",p)});

@@ -30,7 +30,25 @@ function emit() {
   on.onEvents([...seen.values()].map(e => ({id: e.id, role: e.role, type: e.type, payload: e.payload, ts: Date.parse(e.ts), at: Date.parse(e.created_at || e.ts),
     seq: e.created_at ? Date.parse(e.created_at) : 1e15 + Date.parse(e.ts)})));
 }
-const session = () => on.onSession({role, children, childId, email, me});
+const session = why => on.onSession({role, children, childId, email, me, why});
+
+// Every sign-in must be renewed about once an hour. When that fails for a moment (Wi-Fi not ready yet), the library asks the
+// server without the sign-in, and the server answers "nothing here", not "error". That must never look like "disconnected".
+// So: no sign-in, no question. And a request that hangs ends after 15 seconds, so nothing waits forever.
+async function safeFetch(input, init = {}) {
+  if (String(input.url || input).includes("/rest/v1/")) {
+    const auth = new Headers(init.headers || input.headers).get("authorization") || "";
+    if (!auth.startsWith("Bearer eyJ") || auth === "Bearer " + supabaseConfig.key)
+      return new Response(JSON.stringify({code: "NO_LOGIN", message: "No internet connection. Try again."}), {status: 401, headers: {"content-type": "application/json"}});
+  }
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  init.signal?.addEventListener("abort", () => c.abort());
+  try { return await fetch(input, {...init, signal: c.signal}); } finally { clearTimeout(t); }
+}
+// who is signed in on this device, read from the device itself, so it also works with no internet
+const loginKey = () => sb?.auth.storageKey || "sb-" + new URL(supabaseConfig.url).hostname.split(".")[0] + "-auth-token";
+const savedUser = () => { const u = get(loginKey(), null)?.user; return u?.id ? u : null; };
+let half = false;   // true when we are showing the saved copy because the server could not be asked
 
 export async function add(e) {
   if (!cloud) { const ev = localEvents(); ev.push(e); put("gq-events", ev); on.onStatus("Saved on this device."); return; }
@@ -39,6 +57,7 @@ export async function add(e) {
   await flush();
 }
 function flush() {
+  if (!sb) return Promise.resolve();
   if (sending) return sending.then(() => get("gq-outbox", []).length && navigator.onLine ? flush() : null);
   sending = (async () => {
     for (const row of get("gq-outbox", [])) {
@@ -92,46 +111,78 @@ async function watch() {
   await flush();
   await pull();
 }
-async function route(s) {
+// show what this device already knows, at once
+function fromDevice(u) {
+  me = u.id;
+  if (u.is_anonymous) { childId = get("gq-device-child", null); role = childId ? "child" : "none"; children = []; }
+  else { role = "parent"; email = u.email; children = get("gq-children", []); pickChild(); }
+}
+const pickChild = () => { const want = get("gq-child", null); childId = (children.find(c => c.id === want) || children[0])?.id || null; };
+function out(why) { role = "none"; childId = null; children = []; session(why); return watch(); }
+const myDevice = u => sb.from("devices").select("child_id").eq("user_id", u.id);
+function forget() {                                            // the parent disconnected this device
+  for (const k of ["gq-device-child", "gq-cache-" + childId, "gq-full-" + childId, "gq-outbox"]) del(k);
+  rowsFor = null;
+  return out("removed");
+}
+async function route(u) {
   if (pairing) return;
-  if (!s) { role = "none"; childId = null; children = []; session(); return watch(); }
-  me = s.user.id;
-  if (s.user.is_anonymous) {                                   // a child's device
-    const {data, error} = await sb.from("devices").select("child_id").eq("user_id", s.user.id);
-    childId = error ? get("gq-device-child", null) : data[0]?.child_id || null;
-    if (childId) put("gq-device-child", childId); else del("gq-device-child");
-    role = childId ? "child" : "none"; children = [];
+  if (!u) { const had = get("gq-device-child", null); del("gq-device-child"); return out(had ? "lost" : ""); }
+  half = false; me = u.id;
+  if (u.is_anonymous) {                                        // a child's device
+    const {data, error} = await myDevice(u);
+    if (pairing) return;
+    if (error) { half = true; fromDevice(u); }
+    else if (data.length) { childId = data[0].child_id; role = "child"; children = []; put("gq-device-child", childId); }
+    else if (get("gq-device-child", null)) { childId = get("gq-device-child", null); return forget(); }
+    else return out("");
   } else {
-    role = "parent"; email = s.user.email;
     const {data, error} = await sb.from("children").select("id,name,avatar").order("created_at");
-    children = error ? get("gq-children", []) : data;
-    put("gq-children", children);
-    const want = get("gq-child", null);
-    childId = (children.find(c => c.id === want) || children[0])?.id || null;
+    if (pairing) return;
+    if (error) half = true; else put("gq-children", data);
+    fromDevice(u);
   }
   session();
   await watch();
 }
 
+let makeClient, drop, last;
+// one connection to the server; making a new one leaves a stuck one behind
+function connect() {
+  drop?.();
+  let dead = false;
+  const mine = sb = makeClient(supabaseConfig.url, supabaseConfig.key, {global: {fetch: async (a, b) => {
+    const r = dead ? null : await safeFetch(a, b);
+    if (dead) throw new TypeError("network: old connection");
+    return r;
+  }}});
+  drop = () => { dead = true; mine.auth.stopAutoRefresh?.(); };
+  mine.auth.onAuthStateChange((what, s) => setTimeout(() => {   // no Supabase calls inside the callback itself
+    if (dead) return;
+    if (what === "PASSWORD_RECOVERY") on.onRecovery();     // came from the "forgot password" email
+    const u = s?.user || savedUser(), who = u?.id || "";   // no answer yet is not the same as signed out
+    if (who === last && !(half && s)) return;
+    last = who; route(u);
+  }, 0));
+}
 export async function start(callbacks) {
   on = callbacks;
   if (!cloud) { session(); on.onEvents(localEvents()); return; }
+  // his own page first, without waiting for the internet; or, on a new device, the question who it is
+  const u = savedUser();
+  if (u) { fromDevice(u); session(); emit(); }
+  if (!u || role === "none") { role = "none"; session(); }
   try {
-    const {createClient} = await import("./vendor/supabase.js");
-    sb = createClient(supabaseConfig.url, supabaseConfig.key);
+    makeClient = (await import("./vendor/supabase.js")).createClient;
+    connect();
   } catch (e) { on.onStatus("Sync problem: " + e.message); return; }
-  let last;
-  sb.auth.onAuthStateChange((what, s) => setTimeout(() => {   // no Supabase calls inside the callback itself
-    if (what === "PASSWORD_RECOVERY") on.onRecovery();     // came from the "forgot password" email
-    const who = s?.user.id || "";
-    if (who === last) return;
-    last = who; route(s);
-  }, 0));
   const refresh = async () => {
-    if (!childId || document.hidden) return;
-    if (role === "child") {                                   // has the parent disconnected this device?
-      const {data, error} = await sb.from("devices").select("child_id");
-      if (!error && !data.length) { del("gq-device-child"); del("gq-cache-" + childId); del("gq-full-" + childId); del("gq-outbox"); rowsFor = null; role = "none"; childId = null; session(); return watch(); }
+    if (document.hidden || pairing) return;
+    if (half) return route(savedUser());
+    if (!childId) return;
+    if (role === "child") {                                   // has the parent disconnected this device? Ask twice to be sure
+      const u = savedUser(), gone = async () => { const {data, error} = await myDevice(u); return !error && !data.length; };
+      if (u && await gone() && await gone() && !pairing && role === "child" && savedUser()?.id === u.id) return forget();
     }
     await flush(); await pull();
   };
@@ -147,18 +198,32 @@ export const reset = async e => ok(await sb.auth.resetPasswordForEmail(e, {redir
 export const newPassword = async p => ok(await sb.auth.updateUser({password: p}));
 export async function signOut() {
   await sb.auth.signOut({scope: "local"});
+  del(loginKey());                                             // also when the server could not be told
   for (const k of Object.keys(localStorage)) if (/^gq-(cache-|full-|child|children|device-child|outbox)/.test(k)) del(k);
   rowsFor = null;
 }
 export async function pair(code) {
   pairing = true;
   try {
-    let {data: {session: s}} = await sb.auth.getSession();
-    if (!s || !s.user.is_anonymous) s = ok(await sb.auth.signInAnonymously()).session;
-    if (!ok(await sb.rpc("redeem_code", {c: code}))) throw new Error("That code is wrong or too old. Ask for a new one.");
-    pairing = false;
-    await route(s);
+    const fresh = async () => ok(await sb.auth.signInAnonymously()).session;
+    // an old sign-in that cannot be renewed must not hold him up: take a new one
+    const now = await Promise.race([sb.auth.getSession(), new Promise(r => setTimeout(r, 4000, null))]);
+    let s = now?.data.session;
+    if (!now) { del(loginKey()); connect(); }
+    if (!s || !s.user.is_anonymous) s = await fresh();
+    let r = await sb.rpc("redeem_code", {c: code});
+    if (r.error && /23503|PGRST30/.test(r.error.code)) { s = await fresh(); r = await sb.rpc("redeem_code", {c: code}); }   // the server no longer knows this device
+    let id = r.data;
+    if (!id) {                                                 // perhaps it worked, and only the answer got lost
+      const d = await myDevice(s.user);
+      if (!d.error && d.data.length) id = d.data[0].child_id;
+    }
+    if (!id) { ok(r); throw new Error("That code is wrong or too old. Ask Mom or Dad for a new one."); }
+    navigator.storage?.persist?.().catch(() => {});            // ask the device to keep his sign-in
+    half = false; role = "child"; childId = id; me = s.user.id; children = []; put("gq-device-child", id);
+    session();
   } finally { pairing = false; }
+  watch();
 }
 export async function selectChild(id) { childId = id; put("gq-child", id); session(); await watch(); }
 export async function addChild(name, avatar, age) {
